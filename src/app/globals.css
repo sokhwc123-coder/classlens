@@ -1,0 +1,87 @@
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+@import "tailwindcss";
+
+/*
+  ClassLens 디자인 토큰
+  - 목적: 수업 중 교사가 최소한의 인지 부담으로 핵심 정보를 확인 (화려함보다 위계·가독성)
+  - 범주 색상은 dataviz 검증 스크립트로 확인함 (docs/DESIGN.md). 색만으로 의미를 전달하지 않도록 항상 아이콘+라벨과 함께 쓴다.
+*/
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  --color-ink: #16202e;
+  --color-ink-2: #3d4a5c;
+  --color-ink-3: #5d6b7e;
+  --color-line: #e3e8ef;
+  --color-line-2: #cfd7e2;
+  --color-canvas: #f6f8fb;
+  --color-surface: #ffffff;
+
+  --color-brand: #2f5bd3;
+  --color-brand-ink: #1f3f9e;
+  --color-brand-soft: #eaf0fd;
+
+  /* 이해 상태 범주 */
+  --color-understood: #178a68;
+  --color-understood-soft: #e3f4ee;
+  --color-understood-ink: #0f5e47;
+  --color-partial: #c98a00;
+  --color-partial-soft: #fdf3dc;
+  --color-partial-ink: #7a5300;
+  --color-misconception: #d94f6a;
+  --color-misconception-soft: #fce8ec;
+  --color-misconception-ink: #9b2740;
+  --color-insufficient: #6a7fd0;
+  --color-insufficient-soft: #eceffb;
+  --color-insufficient-ink: #3a4d9a;
+
+  --color-demo: #7a3fd0;
+  --color-demo-soft: #f3ecfd;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, transparent);
+  outline-offset: 2px;
+}
+
+mark.evidence {
+  background: color-mix(in srgb, var(--color-partial) 28%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.whitespace-pre-line-safe {
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
