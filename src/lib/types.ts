@@ -1,3 +1,4 @@
+import type { Personalization } from "./personalize";
 // ClassLens 도메인 타입. 서버와 클라이언트가 공유한다.
 
 /** 학생 응답에 대한 이해 증거 분류 (docs/PEDAGOGY.md 참고) */
@@ -54,6 +55,8 @@ export interface CheckDTO {
   askConfidence: boolean;
   status: CheckStatus;
   linkedCheckId: string | null;
+  /** 학생별 재평가 설정 (재평가에만, 교사에게만 전달) */
+  personalization: Personalization | null;
   createdAt: string;
   openedAt: string | null;
   closedAt: string | null;

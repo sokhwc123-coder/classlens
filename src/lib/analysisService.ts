@@ -69,6 +69,7 @@ export async function prepareAnalysis(lesson: LessonDTO, check: CheckDTO): Promi
         criteria: check.criteria,
         expectedMisconceptions: check.expectedMisconceptions,
         priorPatterns,
+        personalization: check.personalization ? { support: check.personalization.support, challenge: check.personalization.challenge } : null,
       };
       const result = await runPipeline(provider, ctx, keyed.map((k) => ({ id: k.key, text: k.r.text })));
       const idByKey = new Map(keyed.map((k) => [k.key, k.r.id]));

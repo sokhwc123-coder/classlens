@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/lib/client/api";
+import { GROUP_LABEL, groupCounts, groupOf } from "@/lib/personalize";
 import { CONFIDENCE_LABEL, type CheckDTO } from "@/lib/types";
-import { Button, Card, Notice, Pill, Spinner } from "../ui";
+import { Button, Card, cx, Notice, Pill, Spinner } from "../ui";
 import { AnalysisView } from "./AnalysisView";
 import { BlindToggle } from "./BlindReview";
 import { ComparisonView } from "./ComparisonView";
@@ -125,8 +126,10 @@ function QuestionCard({ check, ctx }: { check: CheckDTO; ctx: DashCtx }) {
       <div className="flex flex-wrap items-center gap-2">
         <Pill className={check.kind === "reassessment" ? "bg-brand-soft text-brand-ink" : "bg-canvas text-ink-2"}>{check.kind === "reassessment" ? "재평가" : "진단 질문"}</Pill>
         {check.askConfidence && <Pill>확신도 함께 수집</Pill>}
+        {check.personalization && <Pill className="bg-teal text-white">학생별 재평가</Pill>}
       </div>
       <p className="mt-3 text-[17px] leading-relaxed font-medium whitespace-pre-line">{check.prompt}</p>
+      {check.personalization && <PersonalLines check={check} ctx={ctx} />}
       <p className="mt-3 text-[13px] text-ink-3">학습 목표: {ctx.state.lesson.learningGoal}</p>
       <button className="mt-3 text-sm font-semibold text-brand hover:underline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         {open ? "평가 기준 접기" : `평가 기준 ${check.criteria.length}개 보기`}
@@ -154,6 +157,29 @@ function QuestionCard({ check, ctx }: { check: CheckDTO; ctx: DashCtx }) {
         </div>
       )}
     </Card>
+  );
+}
+
+/** 학생별 재평가: 그룹마다 덧붙은 한 줄과 인원 */
+function PersonalLines({ check, ctx }: { check: CheckDTO; ctx: DashCtx }) {
+  const p = check.personalization!;
+  const n = groupCounts(p, ctx.state.participants.map((x) => x.id));
+  return (
+    <div className="mt-3 space-y-2 text-[14px]">
+      <p className="border-l-4 border-misconception bg-canvas px-3 py-2">
+        <b>{GROUP_LABEL.support} · {n.support}명</b>
+        <span className="block text-ink-2">생각할 거리: {p.support || "(없음)"}</span>
+      </p>
+      <p className="border-l-4 border-line-2 bg-canvas px-3 py-2">
+        <b>{GROUP_LABEL.standard} · {n.standard}명</b>
+        <span className="block text-ink-2">위 질문만 받습니다.</span>
+      </p>
+      <p className="border-l-4 border-understood bg-canvas px-3 py-2">
+        <b>{GROUP_LABEL.challenge} · {n.challenge}명</b>
+        <span className="block text-ink-2">도전 과제: {p.challenge || "(없음)"}</span>
+      </p>
+      <p className="text-[12px] text-ink-3">1차 판단(교사 수정 반영)으로 재평가를 보낸 순간에 나눴습니다. 평가 기준은 모든 학생이 같습니다.</p>
+    </div>
   );
 }
 
@@ -193,7 +219,19 @@ function LiveResponses({ ctx, check }: { ctx: DashCtx; check: CheckDTO }) {
         {list.map((r) => (
           <li key={r.id} className="rounded-lg border border-line bg-canvas/50 p-3">
             <div className="mb-1 flex items-center justify-between gap-2 text-[13px]">
-              <span className="font-semibold text-ink-2">{names.get(r.participantId) ?? "학생"}</span>
+              <span className="flex items-center gap-2 font-semibold text-ink-2">
+                {names.get(r.participantId) ?? "학생"}
+                {check.personalization && groupOf(check.personalization, r.participantId) !== "standard" && (
+                  <span
+                    className={cx(
+                      "rounded-sm px-1.5 py-px text-[11px] font-semibold",
+                      groupOf(check.personalization, r.participantId) === "support" ? "bg-misconception-soft text-misconception-ink" : "bg-understood-soft text-understood-ink",
+                    )}
+                  >
+                    {GROUP_LABEL[groupOf(check.personalization, r.participantId)]}
+                  </span>
+                )}
+              </span>
               {r.confidence && <span className="text-ink-3">{CONFIDENCE_LABEL[r.confidence]}</span>}
             </div>
             <p className="text-[15px] leading-relaxed whitespace-pre-line">{r.text}</p>

@@ -9,7 +9,7 @@ export default function Library() {
     <div className="flex flex-1 flex-col bg-white">
       <SiteHeader active="library" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10">
-        <SectionTitle title="질문 라이브러리" sub="형태가 아니라 의미를 묻는 '자기 말로 설명하기' 질문입니다. 고른 뒤 우리 반에 맞게 고쳐 쓰세요." />
+        <SectionTitle title="질문 라이브러리" sub="고1 영어 수업용, 형태가 아니라 의미를 묻는 '자기 말로 설명하기' 질문입니다. 고른 뒤 우리 반에 맞게 고쳐 쓰세요." />
         <div className="mt-6">
           <Suspense>
             <LibraryView />

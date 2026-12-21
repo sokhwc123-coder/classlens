@@ -73,9 +73,14 @@ test("교사-학생 전체 순환: 수업 생성 → 참여 → 응답 → 분�
   // 7. 재평가
   await page.getByRole("button", { name: "재평가 만들기" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByLabel("1차 결과에 따라 학생별로 다르게 주기")).toBeChecked();
   await page.screenshot({ path: `${SHOTS}/07-reassess-modal.png` });
   await page.getByRole("button", { name: "재평가 학생에게 보내기" }).click();
   await expect(s1.getByPlaceholder("자신의 말로 설명해 보세요.")).toBeVisible({ timeout: 15_000 });
+  // 학생별 재평가: 1차 '개념 이해'(7번)는 도전 과제, 교사가 '부분 이해'로 고친 하늘은 기본 질문
+  await expect(s1.getByText(/도전 과제:/)).toBeVisible();
+  await expect(s2.getByText(/도전 과제:|생각할 거리:/)).toHaveCount(0);
+  await s1.screenshot({ path: `${SHOTS}/07b-student-personal.png` });
   await answer(s1, "B는 지금도 병원에서 일하고 있어서 B를 골라요");
   await answer(s2, "B는 지금까지 계속 일하는 중이에요. 그래서 B");
 

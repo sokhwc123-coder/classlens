@@ -35,8 +35,10 @@ describe("demo data integrity (claims shown on screen must match the data)", () 
     expect(ROUND2.filter((i) => i.patterns.includes("p1"))).toHaveLength(2);
     expect(ROUND2.filter((i) => i.patterns.includes("p5"))).toHaveLength(3);
   });
-  it("includes the injection example and it is not classified as understood", () => {
-    const inj = ROUND1.find((i) => i.flags.includes("instruction_like_text"))!;
-    expect(inj.category).toBe("insufficient");
+  it("contains only sincere student attempts (no off-topic or instruction-like answers)", () => {
+    for (const i of [...ROUND1, ...ROUND2]) {
+      expect(i.flags, i.nickname).not.toContain("off_topic");
+      expect(i.flags, i.nickname).not.toContain("instruction_like_text");
+    }
   });
 });

@@ -8,7 +8,7 @@ export const LEVEL_GRADIENT: Record<TemplateLevel, string> = {
   advanced: "bg-[linear-gradient(120deg,#c9a447,#c4727a)]",
 };
 
-/** '여기서 시작: 학년을 고르세요' 큰 색 타일 */
+/** '여기서 시작: 난이도를 고르세요' 큰 색 타일 (모두 고1 수준) */
 export function LevelTiles({ hrefFor = (l) => `/library?level=${l}` }: { hrefFor?: (l: TemplateLevel) => string }) {
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">

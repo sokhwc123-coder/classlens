@@ -1,4 +1,5 @@
 import "server-only";
+import { assignGroups, promptFor, type Personalization } from "./personalize";
 import { getDb } from "./db";
 import { HttpError } from "./http";
 import { hashSecret, isUuid, newId, newJoinCode, newSecret, nicknameKey, secretMatches } from "./security";
@@ -56,6 +57,7 @@ function toCheck(r: Row): CheckDTO {
     askConfidence: Boolean(r.ask_confidence),
     status: r.status as CheckDTO["status"],
     linkedCheckId: (r.linked_check_id as string) ?? null,
+    personalization: parseJson<Personalization | null>(r.personalization, null),
     createdAt: iso(r.created_at)!,
     openedAt: iso(r.opened_at),
     closedAt: iso(r.closed_at),
@@ -179,11 +181,29 @@ function isUniqueViolation(e: unknown, hint: string): boolean {
   return [err.constraint, err.message, err.detail].some((s) => s?.includes(hint));
 }
 
-export async function addCheck(lessonId: string, input: NewCheck & { linkedCheckId: string | null; openNow: boolean }): Promise<CheckDTO> {
+export async function addCheck(
+  lessonId: string,
+  input: NewCheck & { linkedCheckId: string | null; openNow: boolean; personalization?: { support: string; challenge: string } | null },
+): Promise<CheckDTO> {
   const db = await getDb();
   if (input.linkedCheckId) {
     const linked = await db.query("SELECT id FROM checks WHERE id=$1 AND lesson_id=$2", [input.linkedCheckId, lessonId]);
     if (!linked[0]) throw new HttpError(400, "연결할 진단 질문을 찾을 수 없습니다.", "bad_link");
+  }
+  // 학생별 재평가: 지금 시점의 1차 판단(교사 수정 우선)으로 학생마다 그룹을 정해 저장한다
+  let personalization: Personalization | null = null;
+  if (input.personalization && input.linkedCheckId) {
+    const rows = await db.query<{ participant_id: string; cat: Category }>(
+      `SELECT r.participant_id, COALESCE(c.teacher_category, c.ai_category) AS cat
+       FROM classifications c JOIN responses r ON r.id=c.response_id
+       WHERE c.run_id = (SELECT id FROM analysis_runs WHERE check_id=$1 AND status='done' ORDER BY started_at DESC LIMIT 1)`,
+      [input.linkedCheckId],
+    );
+    personalization = {
+      support: input.personalization.support,
+      challenge: input.personalization.challenge,
+      assignments: assignGroups(rows.map((r) => ({ participantId: r.participant_id, category: r.cat }))),
+    };
   }
   const id = newId();
   await db.tx(async (q) => {
@@ -193,8 +213,8 @@ export async function addCheck(lessonId: string, input: NewCheck & { linkedCheck
       await q("UPDATE checks SET status='closed', closed_at=now() WHERE lesson_id=$1 AND status='open'", [lessonId]);
     }
     await q(
-      `INSERT INTO checks (id, lesson_id, position, kind, prompt, criteria, expected_misconceptions, ask_confidence, status, linked_check_id, opened_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      `INSERT INTO checks (id, lesson_id, position, kind, prompt, criteria, expected_misconceptions, ask_confidence, status, linked_check_id, opened_at, personalization)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         id,
         lessonId,
@@ -207,6 +227,7 @@ export async function addCheck(lessonId: string, input: NewCheck & { linkedCheck
         input.openNow ? "open" : "draft",
         input.linkedCheckId,
         input.openNow ? new Date().toISOString() : null,
+        personalization ? JSON.stringify(personalization) : null,
       ],
     );
   });
@@ -290,7 +311,7 @@ export async function getStudentState(participant: ParticipantDTO, lessonId: str
   if (!lesson) throw new HttpError(404, "수업이 삭제되었습니다.", "lesson_gone");
   // 학생에게는 현재 열린 질문(없으면 가장 최근에 닫힌 질문)만 보인다. 평가 기준·다른 학생 응답·분석 결과는 보내지 않는다.
   const checks = await db.query(
-    `SELECT id, prompt, ask_confidence, kind, status FROM checks
+    `SELECT id, prompt, ask_confidence, kind, status, personalization FROM checks
      WHERE lesson_id=$1 AND status IN ('open','closed')
      ORDER BY (status='open') DESC, position DESC LIMIT 1`,
     [lessonId],
@@ -307,7 +328,7 @@ export async function getStudentState(participant: ParticipantDTO, lessonId: str
     nickname: participant.nickname,
     joinOpen: Boolean(lesson.join_open),
     activeCheck: c
-      ? { id: c.id as string, prompt: c.prompt as string, askConfidence: Boolean(c.ask_confidence), kind: c.kind as CheckDTO["kind"], status: c.status as CheckDTO["status"] }
+      ? { id: c.id as string, prompt: promptFor(c.prompt as string, parseJson<Personalization | null>(c.personalization, null), participant.id), askConfidence: Boolean(c.ask_confidence), kind: c.kind as CheckDTO["kind"], status: c.status as CheckDTO["status"] }
       : null,
     myResponse,
     answeredCount: Number(answered),

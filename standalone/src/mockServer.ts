@@ -5,6 +5,7 @@
  * - 데모 수업의 분석: 실제 서비스와 같은 '사전 작성된 예시 분석' (src/lib/demo/data.ts)
  * - 직접 만든 수업의 분석: 실제 AI 대신 테스트용 키워드 규칙 분석기(src/lib/ai/mock.ts)를 실제 가드·파이프라인과 함께 실행
  */
+import { assignGroups, promptFor, type Personalization } from "@/lib/personalize";
 import { z } from "zod";
 import { runPipeline } from "@/lib/ai/analyze";
 import { MockProvider } from "@/lib/ai/mock";
@@ -188,6 +189,7 @@ function createLesson(input: { title: string; subject: string; gradeLabel: strin
     kind: "diagnostic",
     prompt: input.check.prompt,
     criteria: input.check.criteria.map((text, i) => ({ id: `c${i + 1}`, text })),
+    personalization: null,
     expectedMisconceptions: input.check.expectedMisconceptions,
     askConfidence: input.check.askConfidence,
     status: "draft",
@@ -498,7 +500,7 @@ function studentState(p: ParticipantRow): StudentState {
     lessonTitle: lesson.title,
     nickname: p.nickname,
     joinOpen: lesson.joinOpen,
-    activeCheck: c ? { id: c.id, prompt: c.prompt, askConfidence: c.askConfidence, kind: c.kind, status: c.status } : null,
+    activeCheck: c ? { id: c.id, prompt: promptFor(c.prompt, c.personalization, p.id), askConfidence: c.askConfidence, kind: c.kind, status: c.status } : null,
     myResponse: r ? { text: r.text, confidence: r.confidence, updatedAt: r.updatedAt } : null,
     answeredCount: db.responses.filter((x) => x.participantId === p.id).length,
   };
@@ -613,6 +615,20 @@ const routes: [string, RegExp, Handler][] = [
       const max = Math.max(0, ...db.checks.filter((c) => c.lessonId === l.id).map((c) => c.position));
       if (max >= 10) throw new HttpError(400, "한 수업에는 질문을 최대 10개까지 만들 수 있습니다.", "too_many_checks");
       if (input.openNow) closeOpen(l.id);
+      // 학생별 재평가: 지금 시점의 1차 판단(교사 수정 우선)으로 그룹을 정해 저장 (서버와 같은 규칙)
+      let personalization: Personalization | null = null;
+      if (input.personalization && input.linkedCheckId) {
+        const run = db.runs
+          .filter((r) => r.checkId === input.linkedCheckId && r.status === "done")
+          .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+        const rows = run
+          ? db.classifications
+              .filter((c) => c.runId === run.id)
+              .map((c) => ({ participantId: db.responses.find((r) => r.id === c.responseId)?.participantId ?? "", category: c.teacherCategory ?? c.aiCategory }))
+              .filter((r) => r.participantId)
+          : [];
+        personalization = { ...input.personalization, assignments: assignGroups(rows) };
+      }
       const check = {
         id: uuid(),
         lessonId: l.id,
@@ -624,6 +640,7 @@ const routes: [string, RegExp, Handler][] = [
         askConfidence: input.askConfidence,
         status: (input.openNow ? "open" : "draft") as CheckDTO["status"],
         linkedCheckId: input.linkedCheckId ?? null,
+        personalization,
         createdAt: now(),
         openedAt: input.openNow ? now() : null,
         closedAt: null,

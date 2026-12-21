@@ -1,5 +1,5 @@
 // AI 분석 프롬프트. 변경 시 PROMPT_VERSION 을 올리고 eval 을 다시 돌린다 (docs/AI_EVALUATION.md).
-export const PROMPT_VERSION = "2026-12-11.v1";
+export const PROMPT_VERSION = "2026-12-21.v2";
 
 export interface AnalysisContext {
   subject: string;
@@ -10,6 +10,8 @@ export interface AnalysisContext {
   expectedMisconceptions: string[];
   /** 재평가일 때: 이전 진단에서 확인된 패턴 (같은 패턴이면 같은 key 사용) */
   priorPatterns?: { key: string; kind: string; label: string; description: string }[];
+  /** 학생별 재평가일 때: 일부 학생에게 같은 질문 뒤에 덧붙인 한 줄 (평가 기준은 같음) */
+  personalization?: { support: string; challenge: string } | null;
 }
 
 export interface AnalysisResponseInput {
@@ -70,7 +72,15 @@ function contextBlock(ctx: AnalysisContext): string {
 </lesson>
 <question_to_students>
 ${ctx.prompt}
-</question_to_students>
+</question_to_students>${
+    ctx.personalization
+      ? `
+<per_student_additions note="일부 학생의 질문 뒤에만 덧붙은 한 줄. 평가 기준은 모든 학생이 같다. 도전 과제는 선택이므로 답하지 않았다고 기준을 낮게 판단하지 않는다.">
+- 생각할 거리: ${ctx.personalization.support || "(없음)"}
+- 도전 과제: ${ctx.personalization.challenge || "(없음)"}
+</per_student_additions>`
+      : ""
+  }
 <success_criteria>
 ${criteria}
 </success_criteria>

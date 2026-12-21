@@ -24,7 +24,7 @@ const FEATURES = [
   {
     href: "/demo",
     tag: "가상 데이터",
-    title: "3분 데모: 가상 학생 30명과 한 차시 체험",
+    title: "3분 데모: 고1 영어 수업, 가상 학생 30명",
     body: "질문 보내기부터 오개념 진단, 수업 조정, 재평가, 변화 확인까지 직접 눌러 보세요. 회원가입이 필요 없습니다.",
     art: "bg-[linear-gradient(120deg,#8a7fd0,#c06f7b)]",
     cta: "데모 시작",
@@ -38,12 +38,12 @@ const FEATURES = [
     cta: "어떻게 작동하나요",
   },
   {
-    href: "/library",
-    tag: "질문 라이브러리",
-    title: `바로 쓰는 영어 '설명하기' 질문 ${TEMPLATES.length}개`,
-    body: "시제·조동사·관계사·가정법 등 의미 차이를 묻는 질문과 평가 기준, 재평가 문항까지 함께 들어 있습니다.",
+    href: "/about#personal",
+    tag: "새 기능",
+    title: "학생별 재평가: 1차 결과에 맞춘 한 줄",
+    body: "같은 재평가 질문에, 오해가 보였던 학생에게는 생각할 거리를, 이미 이해한 학생에게는 도전 과제를 덧붙입니다. 평가 기준은 같아서 변화 비교는 그대로입니다.",
     art: "bg-[linear-gradient(120deg,#c9a447,#c4727a)]",
-    cta: "질문 둘러보기",
+    cta: "어떻게 나뉘나요",
   },
 ];
 
@@ -68,7 +68,7 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-10">
-          <SectionTitle title="여기서 시작: 학년을 고르세요" sub="수업할 학년을 누르면 바로 쓸 수 있는 '설명하기' 질문을 보여 드려요." />
+          <SectionTitle title="여기서 시작: 난이도를 고르세요" sub={`고1 영어 수업에서 바로 쓸 수 있는 '설명하기' 질문 ${TEMPLATES.length}개를 난이도별로 모았어요.`} />
           <div className="mt-6">
             <LevelTiles />
           </div>

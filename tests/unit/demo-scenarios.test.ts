@@ -63,9 +63,14 @@ describe.each(scenarios.map((s) => [s.templateId, s] as const))("demo scenario %
     expect(s.round2Summary.classSummary).toContain(`${count(s.round2).understood ?? 0}명`);
     expect(s.round2Summary.classSummary).toContain("가상 데이터");
   });
-  it("includes an instruction-like answer that is not followed", () => {
-    const inj = s.round1.find((i) => i.flags.includes("instruction_like_text"));
-    expect(inj).toBeDefined();
-    expect(inj!.category).toBe("insufficient");
+  it("every answer is a sincere attempt (no joke, off-topic or injection answers in demos)", () => {
+    for (const i of [...s.round1, ...s.round2]) {
+      expect(i.flags, i.nickname).not.toContain("off_topic");
+      expect(i.flags, i.nickname).not.toContain("instruction_like_text");
+    }
+  });
+  it("is set in a 고1 class", () => {
+    expect(s.gradeLabel.startsWith("고등학교 1학년")).toBe(true);
+    expect(t!.gradeLabel).toBe("고등학교 1학년");
   });
 });

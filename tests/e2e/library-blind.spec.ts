@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("질문 라이브러리: 첫 화면 학년 타일 → 질문 고르기 → 미리 채운 수업 만들기", async ({ page }) => {
+test("질문 라이브러리: 첫 화면 난이도 타일 → 질문 고르기 → 미리 채운 수업 만들기", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "여기서 시작: 학년을 고르세요" })).toBeVisible();
-  await page.getByRole("link", { name: /중급/ }).click();
+  await expect(page.getByRole("heading", { name: "여기서 시작: 난이도를 고르세요" })).toBeVisible();
+  await page.getByRole("link", { name: /핵심/ }).click();
   await expect(page).toHaveURL(/\/library\?level=intermediate/);
   await expect(page.getByRole("heading", { name: "관계대명사의 제한적 용법과 계속적 용법" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "used to와 be used to -ing" })).toHaveCount(0); // 심화 질문은 걸러짐

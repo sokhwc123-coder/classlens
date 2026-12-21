@@ -99,14 +99,14 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
     step = {
       n: 4,
       title: "정답률이 아니라 '무엇을 오해하는지'가 보입니다",
-      body: `패턴 카드에서 ${topPatterns.map((p) => `'${p.label}'(${p.n}명)`).join("과 ")}을 확인하고, 추천 활동 하나를 '이 활동 사용하기'로 고르세요. 학생별 답변의 노란 표시가 판단 근거이며, 분류는 교사가 수정할 수 있습니다. 설명을 마쳤다면 아래 '재평가 만들기'를 누르세요.`,
+      body: `패턴 카드에서 ${topPatterns.map((p) => `'${p.label}'(${p.n}명)`).join("과 ")}을 확인하고, 추천 활동 하나를 '이 활동 사용하기'로 고르세요. 학생별 답변의 노란 표시가 판단 근거이며, 분류는 교사가 수정할 수 있습니다. 설명을 마쳤다면 아래 '재평가 만들기'를 누르세요. 1차 결과에 따라 학생마다 한 줄(생각할 거리·도전 과제)을 덧붙여 보낼 수 있습니다.`,
       action: <Button variant="demo" onClick={() => document.getElementById("reassess-cta")?.scrollIntoView({ behavior: "smooth", block: "center" })}>재평가 버튼으로 이동</Button>,
     };
   } else if (!run && simCount < expected) {
     step = {
       n: 5,
       title: "같은 목표, 새로운 맥락으로 다시 확인합니다",
-      body: `${scenario.reassessNote} 가상 학생들의 재평가 응답을 받아 보세요.${absent > 0 ? ` (${absent}명은 결석으로 설정되어 있습니다)` : ""}`,
+      body: `${scenario.reassessNote}${re.personalization ? " 오해가 보였던 학생은 '생각할 거리'가, 이미 이해한 학생은 '도전 과제'가 덧붙은 질문을 받았습니다." : ""} 가상 학생들의 재평가 응답을 받아 보세요.${absent > 0 ? ` (${absent}명은 결석으로 설정되어 있습니다)` : ""}`,
       action: <Button variant="demo" loading={busy} onClick={stream}>재평가 응답 받기</Button>,
     };
   } else if (!run || run.status !== "done") {

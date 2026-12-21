@@ -92,6 +92,9 @@ CREATE TABLE IF NOT EXISTS classifications (
   UNIQUE (run_id, response_id)
 );
 
+-- 학생별 재평가 (2026-12-21): 기존 DB에도 적용되도록 열 추가
+ALTER TABLE checks ADD COLUMN IF NOT EXISTS personalization JSONB;
+
 CREATE INDEX IF NOT EXISTS idx_checks_lesson ON checks(lesson_id);
 CREATE INDEX IF NOT EXISTS idx_participants_lesson ON participants(lesson_id);
 CREATE INDEX IF NOT EXISTS idx_responses_check ON responses(check_id);

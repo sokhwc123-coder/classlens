@@ -214,6 +214,36 @@ describe("분석·교사 수정·재평가 (mock 분석기)", () => {
     expect((await call("/api/student/responses", { method: "POST", student: tokens.s2, body: { checkId: check2, text: "B는 지금도 일하고 있다는 뜻" } })).status).toBeLessThan(300);
     // 이전 질문은 자동으로 닫힌다
     expect((await call("/api/student/responses", { method: "POST", student: tokens.s3, body: { checkId: L.checkId, text: "수정" } })).status).toBeGreaterThanOrEqual(400);
+    // 학생별 재평가 없이 만든 재평가는 모든 학생에게 같은 질문
+    expect(s1.data.activeCheck.prompt).toBe("She worked / has worked at the hospital for five years. 차이를 설명하세요.");
+
+    // 학생별 재평가: 1차 판단(교사 수정 우선)으로 그룹이 정해지고, 학생마다 자기 질문만 받는다
+    const base = "A. She worked at the hospital. B. She has worked at the hospital. 차이를 설명하세요.";
+    const re2 = await call(`/api/lessons/${L.lesson.id}/checks`, {
+      method: "POST",
+      teacher: L.teacherKey,
+      body: { prompt: base, criteria: ["현재와의 연결 설명"], expectedMisconceptions: [], askConfidence: false, linkedCheckId: L.checkId, openNow: true, personalization: { support: "지금도 일하는지 따져 보세요.", challenge: "(선택) 나만의 예문을 만들어 보세요." } },
+    });
+    expect(re2.status).toBe(201);
+    const pz = re2.data.check.personalization;
+    expect(pz.support).toBe("지금도 일하는지 따져 보세요.");
+    const late = await call("/api/join", { method: "POST", body: { code: L.lesson.joinCode, nickname: "s6" } });
+    const promptOf = async (tok: string) => (await call("/api/student/state", { student: tok })).data.activeCheck.prompt as string;
+    expect(await promptOf(tokens.s1)).toBe(`${base}\n\n도전 과제: (선택) 나만의 예문을 만들어 보세요.`); // 개념 이해
+    expect(await promptOf(tokens.s2)).toBe(`${base}\n\n생각할 거리: 지금도 일하는지 따져 보세요.`); // 오개념 의심
+    expect(await promptOf(tokens.s4)).toContain("도전 과제"); // AI는 부분 이해였지만 교사가 개념 이해로 수정 → 교사 판단 우선
+    expect(await promptOf(late.data.token)).toBe(base); // 1차에 답하지 않은 학생은 기본 질문
+    // 학생 상태에는 그룹 배정·다른 학생 정보가 없다
+    const st = await call("/api/student/state", { student: tokens.s2 });
+    expect(JSON.stringify(st.data)).not.toContain("assignments");
+    expect(JSON.stringify(st.data)).not.toContain("도전 과제");
+    // 검증: 너무 긴 덧붙임 문장은 거절
+    const bad = await call(`/api/lessons/${L.lesson.id}/checks`, {
+      method: "POST",
+      teacher: L.teacherKey,
+      body: { prompt: base, criteria: ["x"], expectedMisconceptions: [], askConfidence: false, linkedCheckId: L.checkId, openNow: false, personalization: { support: "가".repeat(201), challenge: "" } },
+    });
+    expect(bad.status).toBe(400);
   });
 
   it("응답이 없으면 분석을 시작하지 않는다", async () => {

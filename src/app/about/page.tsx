@@ -60,6 +60,22 @@ export default function About() {
             </ol>
             <p className="mt-2">블라인드 단계의 판단은 이 브라우저에만 임시로 저장되고, 확정한 판단만 서버의 &lsquo;교사 판단&rsquo;으로 기록됩니다.</p>
           </section>
+          <section id="personal" className="scroll-mt-6">
+            <h2 className="text-lg font-bold text-ink">학생별 재평가: 1차 결과에 맞춘 한 줄</h2>
+            <p className="mt-2">
+              재평가를 만들 때 &lsquo;1차 결과에 따라 학생별로 다르게 주기&rsquo;를 켜면, 모든 학생이 <b className="text-ink">같은 재평가 질문</b>을 받되
+              1차 판단(교사가 고친 판단 우선)에 따라 한 줄이 덧붙습니다.
+            </p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5">
+              <li>1차에서 오개념 의심·판단 보류 → <b className="text-ink">생각할 거리</b>: 답을 알려 주지 않고 따져 볼 점을 묻는 한 줄</li>
+              <li>1차에서 부분 이해, 또는 1차에 답하지 않음 → 기본 질문 그대로</li>
+              <li>1차에서 개념 이해 → <b className="text-ink">도전 과제(선택)</b>: 새 예문 만들기, 어색한 문장 고치기 등</li>
+            </ul>
+            <p className="mt-2">
+              평가 기준은 모두 같으므로 1차↔재평가 비교가 유지됩니다. 학생 화면에는 자기 질문만 보이고, 어느 그룹인지나 1차 판단 결과는 나타나지 않습니다. 덧붙일 문장은 교사가
+              보내기 전에 고칠 수 있습니다.
+            </p>
+          </section>
           <section>
             <h2 className="text-lg font-bold text-ink">하지 않는 것</h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5">

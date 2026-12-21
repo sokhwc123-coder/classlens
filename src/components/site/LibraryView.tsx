@@ -28,7 +28,7 @@ export function LibraryView() {
   return (
     <div>
       <div className="flex flex-col gap-4 border-b border-line pb-5">
-        <FilterRow label="학년" items={LEVELS.map((l) => ({ id: l.id, label: `${l.label} · ${l.sub}` }))} value={level} onChange={(v) => setQuery({ level: v as TemplateLevel | null })} />
+        <FilterRow label="난이도" items={LEVELS.map((l) => ({ id: l.id, label: `${l.label} · ${l.sub}` }))} value={level} onChange={(v) => setQuery({ level: v as TemplateLevel | null })} />
         <FilterRow label="주제" items={TOPICS.map((t) => ({ id: t.id, label: t.label }))} value={topic} onChange={(v) => setQuery({ topic: v as TemplateTopic | null })} />
       </div>
       <p className="mt-5 text-[15px] text-ink-2" aria-live="polite">

@@ -2,11 +2,11 @@
 import { PRESENT_PERFECT_SCENARIO, type DemoScenario } from "../data";
 import { findTemplate, templateForPrompt, type LessonTemplate } from "../../templates";
 import { CONDITIONAL_SCENARIO } from "./first-second-conditional";
-import { MUSTNT_SCENARIO } from "./mustnt-dont-have-to";
 import { RELATIVE_SCENARIO } from "./relative-restrictive";
+import { REMEMBER_SCENARIO } from "./remember-to-ing";
 
-/** 학년 순서: 중2 → 고1 → 고1 → 고2 */
-export const DEMO_SCENARIOS: DemoScenario[] = [MUSTNT_SCENARIO, PRESENT_PERFECT_SCENARIO, RELATIVE_SCENARIO, CONDITIONAL_SCENARIO];
+/** 모두 고1 영어 수업. 라이브러리 순서(핵심 → 심화)와 같게 */
+export const DEMO_SCENARIOS: DemoScenario[] = [PRESENT_PERFECT_SCENARIO, RELATIVE_SCENARIO, REMEMBER_SCENARIO, CONDITIONAL_SCENARIO];
 export const DEFAULT_SCENARIO_ID = PRESENT_PERFECT_SCENARIO.templateId;
 
 export function findScenario(id: string | null | undefined): DemoScenario | undefined {

@@ -38,6 +38,11 @@ export const createLessonInput = z.object({
 
 export const createReassessmentInput = checkInput.extend({
   linkedCheckId: z.string().uuid("연결할 진단을 찾을 수 없습니다.").nullable().default(null),
+  /** 학생별 재평가: 1차 결과에 따라 덧붙일 한 줄 (null 이면 모든 학생에게 같은 질문) */
+  personalization: z
+    .object({ support: trimmed(200, "생각할 거리"), challenge: trimmed(200, "도전 과제") })
+    .nullable()
+    .default(null),
   openNow: z.boolean().default(true),
 });
 
