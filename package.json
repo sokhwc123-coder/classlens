@@ -12,7 +12,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "eval:ai": "tsx scripts/eval-ai.ts",
     "load:test": "tsx scripts/load-test.ts",
-    "test:api": "bash scripts/test-api.sh"
+    "test:api": "bash scripts/test-api.sh",
+    "test:labs": "playwright test -c playwright.labs.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

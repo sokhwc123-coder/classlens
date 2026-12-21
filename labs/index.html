@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassLens Labs — 서버 없이 쓰는 고1 영어 진단 도구 3종</title>
+<link rel="stylesheet" href="./shared/style.css">
+<style>
+  .hero { background: var(--brand); color: #fff; padding: 36px 20px 30px; }
+  .hero-in { max-width: 1040px; margin: 0 auto; }
+  .hero h1 { font-size: 32px; line-height: 1.25; margin: 0 0 10px; letter-spacing: -.02em; }
+  .hero p { margin: 0; color: #dbe6f2; font-size: 17px; max-width: 760px; }
+  .band { background: var(--teal-band); height: 10px; }
+  .tool-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-top: 6px solid var(--brand); border-radius: var(--r); padding: 18px 20px; }
+  .tool-card.c2 { border-top-color: var(--teal); }
+  .tool-card.c3 { border-top-color: var(--part); }
+  .tool-card h2 { margin: 4px 0 6px; font-size: 22px; }
+  .tool-card .kicker { font-size: 13px; font-weight: 700; color: var(--ink-3); }
+  .tool-card .q { font-weight: 700; margin: 6px 0; }
+  .tool-card ul { padding-left: 18px; margin: 6px 0 14px; color: var(--ink-2); }
+  .tool-card .btn { margin-top: auto; align-self: flex-start; }
+  .flow { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .flow li { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--teal); padding: 12px 14px; border-radius: 0 var(--r) var(--r) 0; }
+  .flow li::before { counter-increment: s; content: counter(s) "단계"; display: block; font-size: 13px; font-weight: 800; color: var(--teal-ink); }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <a class="brand" href="./">ClassLens Labs</a>
+  <span class="tool">고1 영어 진단 도구 3종</span>
+  <span class="spacer"></span>
+  <a class="tool" href="../" style="text-decoration:none">ClassLens 데모 →</a>
+</header>
+<section class="hero">
+  <div class="hero-in">
+    <h1>정답 수 말고, 어디서 막혔는지</h1>
+    <p>듣기·읽기·구문에서 학생이 <b>무엇을</b> 놓쳤는지 학급 지도로 보여 주는 작은 도구 3개입니다. 가입·서버·비용 없이 링크 하나로 씁니다.</p>
+  </div>
+</section>
+<div class="band"></div>
+<main>
+  <div class="grid3">
+    <article class="tool-card">
+      <span class="kicker">듣기</span>
+      <h2>듣기 구멍 지도</h2>
+      <p class="q">"정답률 60%"가 아니라 "the, to, I'd를 못 들었다"</p>
+      <ul>
+        <li>짧은 받아쓰기를 원문과 단어 단위로 맞춰 봅니다.</li>
+        <li>놓친 단어를 약형·축약·어미·연음으로 자동 분류합니다.</li>
+        <li>대본 위에 학급이 놓친 자리를 색으로 표시합니다.</li>
+      </ul>
+      <a class="btn" href="./listen/">열기</a>
+    </article>
+    <article class="tool-card c2">
+      <span class="kicker">읽기</span>
+      <h2>근거 지도</h2>
+      <p class="q">답을 맞혔다고 근거를 찾은 건 아니다</p>
+      <ul>
+        <li>답과 함께 "그 답을 고른 근거 문장"을 누르게 합니다.</li>
+        <li>답 O/X × 근거 O/X 네 칸으로 학급을 나누고, 칸마다 할 일을 제안합니다.</li>
+        <li>오답 선택지와 학생이 근거로 고른 '함정 문장'을 잇습니다.</li>
+      </ul>
+      <a class="btn btn-teal" href="./evidence/">열기</a>
+    </article>
+    <article class="tool-card c3">
+      <span class="kicker">구문</span>
+      <h2>문장 해부실</h2>
+      <p class="q">긴 문장에서 본동사를 못 찾는 이유가 보인다</p>
+      <ul>
+        <li>학생이 본동사와 주어를 직접 누릅니다.</li>
+        <li>잘못 누른 자리로 원인을 자동 진단합니다(관계절 속 동사, 준동사, 수 일치 함정 …).</li>
+        <li>제출하면 문장이 덩어리별로 들여쓰기된 '해부 결과'로 펼쳐집니다.</li>
+      </ul>
+      <a class="btn btn-ghost" href="./surgery/">열기</a>
+    </article>
+  </div>
+
+  <h2>세 도구 모두 같은 방식으로 씁니다</h2>
+  <ol class="flow">
+    <li><b>과제 만들기</b><br>예시를 고르거나 지문·문장을 붙여 넣으면 링크와 QR이 나옵니다.</li>
+    <li><b>학생 풀기</b><br>학생은 휴대폰으로 링크를 열고, 번호나 별명으로 풉니다. 결과는 자기만 봅니다.</li>
+    <li><b>결과 코드 모으기</b><br>끝나면 나오는 코드 한 줄을 구글 폼·클래스룸 댓글처럼 학교가 이미 쓰는 곳에 붙여 넣습니다.</li>
+    <li><b>학급 지도 보기</b><br>교사가 모인 코드를 한꺼번에 붙여 넣으면 학급 지도와 재지도 제안이 나옵니다.</li>
+  </ol>
+
+  <div class="card">
+    <h3 style="margin-top:0">왜 서버가 없나요?</h3>
+    <p style="margin:0">과제는 링크의 <code>#</code> 뒤에 담깁니다. 이 부분은 브라우저가 서버로 보내지 않습니다. 그래서 학생 답이 어디에도 저장되지 않고, 계산도 교사·학생 기기 안에서만 합니다. 미성년자 개인정보를 모으지 않고, 학교 승인을 받기 전에도 시범으로 써 볼 수 있게 한 설계입니다. 학생 표시는 실명 대신 번호를 쓰도록 안내합니다.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">무엇을 하지 않나요?</h3>
+    <ul style="margin:0;padding-left:18px">
+      <li>점수를 매기거나 학생 순위를 보여 주지 않습니다. 학급 결과는 교사 화면에만 나옵니다.</li>
+      <li>AI를 부르지 않습니다. 진단은 공개된 규칙으로 하고, 제안 문장에는 "규칙에 따라 만든 제안"이라고 표시합니다.</li>
+      <li>각 도구의 '가상 학급' 화면은 사용법을 보여 주려고 지어낸 자료이며, 학습 효과의 증거가 아닙니다.</li>
+    </ul>
+  </div>
+</main>
+<footer class="labs-foot">ClassLens Labs · 예비 영어 교사가 AI 코딩 도구(Claude)와 함께 만들었습니다 · QR 생성: qrcode (MIT)</footer>
+</body>
+</html>

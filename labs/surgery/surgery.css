@@ -1,0 +1,94 @@
+/* 문장 해부실 전용 스타일 (공통 style.css 위에 얹음) */
+
+/* 누를 수 있는 단어 */
+.tok-wrap { display: flex; flex-wrap: wrap; gap: 8px 6px; margin: 10px 0 4px; }
+.tok { font: inherit; font-size: 18px; line-height: 1.2; min-height: 44px; min-width: 44px; padding: 8px 10px;
+  background: #fff; color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r); cursor: pointer;
+  position: relative; touch-action: manipulation; }
+.tok:hover { border-color: var(--brand); }
+.tok .punct { color: var(--ink-3); }
+.tok.sel { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tok.sel .punct { color: #c9d6e6; }
+.tok:disabled { cursor: default; opacity: 1; }
+/* 교사 표시 화면 */
+.tok.mk-v { box-shadow: inset 0 -4px 0 var(--teal); }
+.tok.mk-h { box-shadow: inset 0 -4px 0 var(--brand); }
+.tok.in-span { background: #f4f7fb; }
+.tok.span-start { outline: 2px dashed var(--part); outline-offset: 1px; }
+.tok .badge { position: absolute; top: -9px; right: -4px; font-size: 11px; font-weight: 800; line-height: 1; padding: 2px 4px;
+  border-radius: 2px; color: #fff; }
+.badge-v { background: var(--teal); }
+.badge-h { background: var(--brand); }
+
+.seg { display: flex; flex-wrap: wrap; gap: 0; margin: 6px 0; }
+.seg button { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-2); background: #fff;
+  color: var(--ink-2); cursor: pointer; margin-left: -1px; }
+.seg button:first-child { margin-left: 0; border-radius: var(--r) 0 0 var(--r); }
+.seg button:last-child { border-radius: 0 var(--r) var(--r) 0; }
+.seg button.on { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); position: relative; z-index: 1; }
+
+.span-list { list-style: none; padding: 0; margin: 8px 0; }
+.span-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.span-list .btn { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+.type-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--hold-ink); background: var(--hold-soft);
+  padding: 1px 6px; border-radius: 2px; white-space: nowrap; }
+
+/* 해부 결과(시각적 구문 배치) */
+.anat { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: 18px; line-height: 1.5; }
+.anat-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 3px 0 3px 10px; }
+.anat-line.d1 { margin-left: 1.4em; border-left: 3px solid var(--line-2); }
+.anat-line.d2 { margin-left: 2.8em; border-left: 3px solid var(--line-2); }
+.anat-line.d3, .anat-line.d4, .anat-line.d5 { margin-left: 4.2em; border-left: 3px solid var(--line-2); }
+.anat-line.d0 { padding-left: 0; }
+.anat .type-tag { align-self: center; }
+.at { white-space: nowrap; }
+.at-s, .at-v { font-weight: 800; padding: 0 3px; border-radius: 2px; }
+.at-s { background: var(--brand-soft); color: var(--brand-ink); }
+.at-v { background: var(--ok-soft); color: var(--ok-ink); }
+.at sup { font-size: 11px; font-weight: 800; margin-left: 2px; }
+.at-mine { outline: 2px dotted var(--mis); outline-offset: 2px; border-radius: 2px; margin: 0 4px; }
+.mine-tag { font-size: 11px; font-weight: 700; color: var(--mis-ink); margin-left: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-3); margin: 6px 0 0; }
+
+/* 학생 피드백 */
+.diag { border-left: 5px solid var(--mis); background: var(--mis-soft); padding: 10px 14px; margin: 10px 0; border-radius: 0 var(--r) var(--r) 0; }
+.diag.part { border-left-color: var(--part); background: var(--part-soft); }
+.diag b { display: block; }
+.verdict { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.progress { font-size: 14px; color: var(--ink-3); font-weight: 700; }
+.sentence-big { font-size: 18px; }
+
+/* 교사 열지도 */
+.heat-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 4px; padding: 4px 0 4px 10px; }
+.heat-line.d0 { padding-left: 0; }
+.heat-line.d1 { margin-left: 1.4em; border-left: 3px solid var(--line-2); }
+.heat-line.d2 { margin-left: 2.8em; border-left: 3px solid var(--line-2); }
+.heat-line.d3, .heat-line.d4, .heat-line.d5 { margin-left: 4.2em; border-left: 3px solid var(--line-2); }
+.heat-line .type-tag { align-self: center; }
+.ht { display: inline-flex; flex-direction: column; align-items: center; min-width: 36px; padding: 3px 5px 2px; border-radius: 2px;
+  border: 2px solid transparent; font-size: 17px; line-height: 1.25; }
+.ht.right { border-color: var(--ok); }
+.ht .pct { font-size: 12px; font-weight: 700; color: var(--ink-2); min-height: 15px; }
+.ht.right .pct::before { content: "정답 "; color: var(--ok-ink); }
+
+.mis-list { list-style: none; padding: 0; margin: 0; counter-reset: m; }
+.mis-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mis-list .mis-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.mis-list .mis-head b { flex: 1 1 240px; }
+.table-wrap { overflow-x: auto; }
+.sug { margin: 0; padding-left: 20px; }
+.sug li { margin: 6px 0; }
+.mark-ok { color: var(--ok-ink); font-weight: 700; }
+.mark-part { color: var(--part-ink); font-weight: 700; }
+.mark-no { color: var(--mis-ink); font-weight: 700; }
+
+@media (max-width: 560px) {
+  .anat, .tok { font-size: 17px; }
+  .anat-line.d1, .heat-line.d1 { margin-left: .8em; }
+  .anat-line.d2, .heat-line.d2 { margin-left: 1.6em; }
+  .anat-line.d3, .anat-line.d4, .anat-line.d5, .heat-line.d3, .heat-line.d4, .heat-line.d5 { margin-left: 2.4em; }
+}
+@media print {
+  .ht { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+}
