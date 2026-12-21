@@ -10,10 +10,10 @@ export function cx(...c: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "demo" | "teal";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-ink disabled:bg-brand/50",
-  secondary: "bg-surface text-ink border border-line-2 hover:bg-canvas disabled:text-ink-3",
+  secondary: "bg-surface text-ink border border-ink/25 hover:border-ink/60 disabled:text-ink-3",
   ghost: "text-ink-2 hover:bg-canvas disabled:text-ink-3",
   danger: "bg-surface text-misconception-ink border border-misconception/40 hover:bg-misconception-soft",
-  demo: "bg-demo text-white hover:brightness-110",
+  demo: "bg-night text-white hover:brightness-125",
   teal: "bg-teal text-white hover:bg-teal-ink disabled:bg-teal/50",
 };
 
@@ -31,7 +31,7 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors disabled:cursor-not-allowed",
         variants[variant],
         sizes[size],
         className,
@@ -46,7 +46,7 @@ export function Button({
 export function ButtonLink({ href, variant = "primary", size = "md", className, children }: { href: string; variant?: Variant; size?: "sm" | "md" | "lg"; className?: string; children: ReactNode }) {
   const sizes = { sm: "h-8 px-3 text-sm", md: "h-10 px-4 text-[15px]", lg: "h-12 px-5 text-base" };
   return (
-    <Link href={href} className={cx("inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors", variants[variant], sizes[size], className)}>
+    <Link href={href} className={cx("inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors", variants[variant], sizes[size], className)}>
       {children}
     </Link>
   );
@@ -63,20 +63,20 @@ export function Spinner({ className }: { className?: string }) {
 
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...rest} className={cx("rounded-xl border border-line bg-surface", className)}>
+    <div {...rest} className={cx("rounded-sm border border-line bg-surface", className)}>
       {children}
     </div>
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, light }: { className?: string; light?: boolean }) {
   return (
-    <span className={cx("inline-flex items-center gap-2 font-bold tracking-tight text-ink", className)}>
+    <span className={cx("inline-flex items-center gap-2 font-bold tracking-tight", light ? "text-white" : "text-ink", className)}>
       <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <rect width="32" height="32" rx="8" fill="#2f5bd3" />
+        <rect width="32" height="32" rx="3" fill={light ? "#3d7c77" : "#1d3f66"} />
         <circle cx="14" cy="14" r="7" fill="none" stroke="white" strokeWidth="2.6" />
         <path d="M19.2 19.2 25 25" stroke="white" strokeWidth="2.8" strokeLinecap="round" />
-        <path d="M10.5 14.5l2.3 2.3 4.2-4.6" fill="none" stroke="#9fe3c9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M10.5 14.5l2.3 2.3 4.2-4.6" fill="none" stroke="#85bbb6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span>ClassLens</span>
     </span>
@@ -132,7 +132,7 @@ export function CategoryBadge({ category, size = "md", teacher }: { category: Ca
     <span
       title={CATEGORY_HELP[category]}
       className={cx(
-        "inline-flex shrink-0 items-center gap-1 rounded-full font-semibold whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm font-semibold whitespace-nowrap",
         s.soft,
         s.ink,
         size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-[13px]",
@@ -146,19 +146,19 @@ export function CategoryBadge({ category, size = "md", teacher }: { category: Ca
 }
 
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold", className ?? "bg-canvas text-ink-2")}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold", className ?? "bg-canvas text-ink-2")}>{children}</span>;
 }
 
 export function Notice({ tone = "info", title, children, className }: { tone?: "info" | "warn" | "error" | "demo" | "success"; title?: ReactNode; children?: ReactNode; className?: string }) {
   const tones = {
-    info: "border-brand/20 bg-brand-soft text-brand-ink",
-    warn: "border-partial/30 bg-partial-soft text-partial-ink",
-    error: "border-misconception/30 bg-misconception-soft text-misconception-ink",
-    demo: "border-demo/25 bg-demo-soft text-demo",
-    success: "border-understood/30 bg-understood-soft text-understood-ink",
+    info: "border-brand bg-brand-soft text-brand-ink",
+    warn: "border-partial bg-partial-soft text-partial-ink",
+    error: "border-misconception bg-misconception-soft text-misconception-ink",
+    demo: "border-demo bg-demo-soft text-ink",
+    success: "border-understood bg-understood-soft text-understood-ink",
   };
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-lg border px-4 py-3 text-sm leading-relaxed", tones[tone], className)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("border-l-4 px-4 py-3 text-sm leading-relaxed", tones[tone], className)}>
       {title && <p className="font-semibold">{title}</p>}
       {children && <div className={title ? "mt-0.5" : ""}>{children}</div>}
     </div>
@@ -212,7 +212,7 @@ export function Field({ label, hint, children, htmlFor }: { label: string; hint?
 }
 
 export const inputCls =
-  "w-full rounded-lg border border-line-2 bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-3/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
+  "w-full rounded-sm border border-line-2 bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-3/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
 
 /** 근거 인용 부분을 강조 표시 */
 export function Highlighted({ text, quotes }: { text: string; quotes: string[] }) {

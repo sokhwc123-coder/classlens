@@ -22,27 +22,20 @@ export function currentStep(s: TeacherLessonState): number {
 
 export function LoopStepper({ step }: { step: number }) {
   return (
-    <ol className="flex items-center gap-1 overflow-x-auto text-[12.5px] font-semibold" aria-label="형성평가 순환 단계">
+    <ol className="grid grid-cols-6 gap-[3px] text-[12px] font-semibold sm:text-[13px]" aria-label="형성평가 순환 단계">
       {STEPS.map((label, i) => (
-        <li key={label} className="flex shrink-0 items-center gap-1" aria-current={i === step ? "step" : undefined}>
-          <span
-            className={cx(
-              "flex items-center gap-1.5 rounded-full px-2.5 py-1",
-              i < step && "bg-understood-soft text-understood-ink",
-              i === step && "bg-brand text-white",
-              i > step && "bg-canvas text-ink-3",
-            )}
-          >
-            {i < step ? (
-              <svg viewBox="0 0 16 16" className="size-3" aria-hidden>
-                <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-              </svg>
-            ) : (
-              <span>{i + 1}</span>
-            )}
-            {label}
-          </span>
-          {i < STEPS.length - 1 && <span className="text-line-2" aria-hidden>→</span>}
+        <li
+          key={label}
+          aria-current={i === step ? "step" : undefined}
+          className={cx(
+            "flex min-w-0 items-center gap-1.5 border-t-4 pt-1.5",
+            i < step && "border-teal text-teal-ink",
+            i === step && "border-night text-ink",
+            i > step && "border-line text-ink-3",
+          )}
+        >
+          <span className="tabular-nums">{i < step ? "✓" : i + 1}</span>
+          <span className="truncate">{label}</span>
         </li>
       ))}
     </ol>

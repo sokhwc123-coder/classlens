@@ -1,5 +1,5 @@
 import { JoinBox } from "@/components/JoinBox";
-import { Logo } from "@/components/ui";
+import { AppBar } from "@/components/site/SiteChrome";
 
 export const metadata = { title: "수업 참여" };
 
@@ -7,11 +7,11 @@ export const metadata = { title: "수업 참여" };
 export default async function JoinWithCode({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 py-8">
-      <div className="mb-6">
-        <Logo />
-      </div>
-      <JoinBox initialCode={code.replace(/\D/g, "").slice(0, 6)} compact />
-    </main>
+    <>
+      <AppBar minimal />
+      <main className="mx-auto w-full max-w-md flex-1 px-4 py-8">
+        <JoinBox initialCode={code.replace(/\D/g, "").slice(0, 6)} compact />
+      </main>
+    </>
   );
 }

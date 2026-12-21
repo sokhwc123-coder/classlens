@@ -95,7 +95,7 @@ export function BlindJudge({ ctx, run, checkId }: { ctx: DashCtx; run: AnalysisR
                     aria-pressed={mine === k}
                     onClick={() => pick(c.id, k)}
                     className={cx(
-                      "inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-1.5 text-[13px] font-semibold",
+                      "inline-flex items-center justify-center gap-1 rounded-sm border px-2.5 py-1.5 text-[13px] font-semibold",
                       mine === k ? cx(CAT_STYLE[k].soft, CAT_STYLE[k].ink, "border-current") : "border-line-2 bg-white text-ink-2 hover:bg-canvas",
                     )}
                   >

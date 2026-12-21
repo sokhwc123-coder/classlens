@@ -33,16 +33,19 @@ function Play({ session, onLeave }: { session: StudentSession; onLeave: () => vo
   const offline = error instanceof ApiError && error.code === "network";
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-4 pb-10">
-      <header className="mb-5 flex items-center justify-between">
-        <Logo className="text-[15px]" />
-        <div className="text-right text-[13px] leading-tight text-ink-3">
-          <p className="font-semibold text-ink-2">{session.nickname}</p>
-          <button onClick={onLeave} className="underline underline-offset-2">
+    <>
+    <header className="bg-night text-white">
+      <div className="mx-auto flex h-12 max-w-xl items-center justify-between px-4">
+        <Logo light className="text-[15px]" />
+        <div className="flex items-center gap-3 text-[13px]">
+          <span className="font-semibold">{session.nickname}</span>
+          <button onClick={onLeave} className="text-white/75 underline underline-offset-2 hover:text-white">
             나가기
           </button>
         </div>
-      </header>
+      </div>
+    </header>
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-5 pb-10">
 
       {offline && (
         <Notice tone="warn" className="mb-4">
@@ -73,6 +76,7 @@ function Play({ session, onLeave }: { session: StudentSession; onLeave: () => vo
         </>
       )}
     </main>
+    </>
   );
 }
 

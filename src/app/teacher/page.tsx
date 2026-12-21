@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ButtonLink, Card, Logo, Pill } from "@/components/ui";
+import { ButtonLink, Card, Pill } from "@/components/ui";
+import { AppBar, PageTitle } from "@/components/site/SiteChrome";
 import { forgetLesson, getSavedLessons, type SavedLesson } from "@/lib/client/api";
 
 export default function TeacherHome() {
@@ -9,15 +10,10 @@ export default function TeacherHome() {
   useEffect(() => setLessons(getSavedLessons()), []);
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-6">
-      <header className="mb-8 flex items-center justify-between">
-        <Link href="/">
-          <Logo />
-        </Link>
-        <ButtonLink href="/teacher/new">+ 새 수업 만들기</ButtonLink>
-      </header>
-      <h1 className="text-2xl font-bold">내 수업</h1>
-      <p className="mt-1 text-sm text-ink-2">이 기기의 브라우저에 저장된 수업입니다. 다른 기기에서 관리하려면 수업 화면의 &lsquo;관리 링크 복사&rsquo;를 사용하세요.</p>
+    <>
+    <AppBar active="teacher" />
+    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8">
+      <PageTitle title="내 수업" sub="이 브라우저에 저장된 수업입니다. 다른 기기에서 열려면 수업 화면의 '관리 링크 복사'를 쓰세요." action={<ButtonLink href="/teacher/new">+ 새 수업 만들기</ButtonLink>} />
       <div className="mt-6 space-y-3">
         {lessons === null ? null : lessons.length === 0 ? (
           <Card className="p-8 text-center">
@@ -25,7 +21,7 @@ export default function TeacherHome() {
             <p className="mt-1 text-sm text-ink-2">처음이라면 데모로 전체 흐름을 먼저 살펴보세요.</p>
             <div className="mt-5 flex justify-center gap-2">
               <ButtonLink href="/demo" variant="demo">
-                데모 체험
+                3분 데모 체험
               </ButtonLink>
               <ButtonLink href="/teacher/new" variant="secondary">
                 새 수업 만들기
@@ -58,5 +54,6 @@ export default function TeacherHome() {
         )}
       </div>
     </main>
+    </>
   );
 }

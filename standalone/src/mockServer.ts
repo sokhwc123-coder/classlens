@@ -9,8 +9,8 @@ import { z } from "zod";
 import { runPipeline } from "@/lib/ai/analyze";
 import { MockProvider } from "@/lib/ai/mock";
 import { PROMPT_VERSION } from "@/lib/ai/prompt";
-import { DEMO_LESSON_META, ROUND1, ROUND1_SUMMARY, ROUND2, ROUND2_SUMMARY, type DemoItem } from "@/lib/demo/data";
-import { PRESENT_PERFECT } from "@/lib/templates";
+import type { DemoItem, DemoScenario } from "@/lib/demo/data";
+import { DEFAULT_SCENARIO_ID, findScenario, scenarioForPrompt, scenarioTemplate } from "@/lib/demo/scenarios";
 import type {
   AnalysisRunDTO,
   AnalysisSummary,
@@ -289,12 +289,17 @@ function finishRun(run: RunRow, summary: AnalysisSummary, items: ClsInsert[]) {
 }
 
 // ---------------- 데모: 가상 응답 ----------------
-const roundFor = (c: CheckDTO): DemoItem[] => (c.linkedCheckId ? ROUND2 : ROUND1);
+function roundFor(c: CheckDTO): { scenario: DemoScenario; items: DemoItem[]; isRound2: boolean } {
+  const isRound2 = Boolean(c.linkedCheckId);
+  const base = isRound2 ? (db.checks.find((x) => x.id === c.linkedCheckId) ?? c) : c;
+  const scenario = scenarioForPrompt(base.prompt);
+  return { scenario, items: isRound2 ? scenario.round2 : scenario.round1, isRound2 };
+}
 
 function simulate(lesson: LessonRow, check: CheckDTO, n: number) {
   if (!lesson.isDemo) throw new HttpError(403, "가상 응답은 데모 수업에서만 사용할 수 있습니다.", "not_demo");
   if (check.status !== "open") throw new HttpError(409, "질문이 열려 있을 때만 응답을 받을 수 있습니다.", "check_closed");
-  const items = roundFor(check);
+  const { items } = roundFor(check);
   const done = new Set(
     db.responses
       .filter((r) => r.checkId === check.id)
@@ -326,9 +331,8 @@ function applyPrecomputed(lesson: LessonRow, check: CheckDTO): string {
       return { ...r, nickname: p.nickname.replace(/\(가상\)$/, ""), isSimulated: p.isSimulated };
     });
   if (rows.length === 0) throw new HttpError(400, "분석할 답변이 아직 없습니다.", "no_responses");
-  const items = roundFor(check);
-  const isRound2 = Boolean(check.linkedCheckId);
-  const base = isRound2 ? ROUND2_SUMMARY : ROUND1_SUMMARY;
+  const { scenario, items, isRound2 } = roundFor(check);
+  const base = isRound2 ? scenario.round2Summary : scenario.round1Summary;
   const byNick = new Map(items.map((i) => [i.nickname, i]));
   const keysByResponse = new Map<string, string[]>();
   const classifications: ClsInsert[] = rows.map((r) => {
@@ -352,7 +356,7 @@ function applyPrecomputed(lesson: LessonRow, check: CheckDTO): string {
       responseUpdatedAt: r.updatedAt,
       aiCategory: "insufficient",
       aiConfidence: "low",
-      criteria: [1, 2, 3].map((n) => ({ criterionId: `c${n}`, rating: "not_evident" as const, evidence: "" })),
+      criteria: check.criteria.map((_, i) => i + 1).map((n) => ({ criterionId: `c${n}`, rating: "not_evident" as const, evidence: "" })),
       evidence: [],
       rationale: "직접 참여해 작성한 답변은 사전 작성된 예시 분석에 포함되어 있지 않습니다. 실제 AI 분석이 연결된 환경에서 분석할 수 있습니다. 교사 판단으로 분류를 지정해 보세요.",
       flags: ["not_in_precomputed"],
@@ -389,7 +393,7 @@ function applyPrecomputed(lesson: LessonRow, check: CheckDTO): string {
       classSummary,
       patterns,
       recommendations,
-      reassessmentDraft: isRound2 ? null : { prompt: PRESENT_PERFECT.reassessment.prompt, note: "같은 학습 목표를 '병원 근무'라는 새 맥락에서, 설명과 적용(문장 고르기)으로 확인합니다." },
+      reassessmentDraft: isRound2 ? null : { prompt: scenarioTemplate(scenario).reassessment.prompt, note: scenario.reassessNote },
     },
     classifications,
   );
@@ -533,17 +537,23 @@ const routes: [string, RegExp, Handler][] = [
   [
     "POST",
     /^\/api\/demo$/,
-    () => [
-      201,
-      createLesson({
-        title: DEMO_LESSON_META.title,
-        subject: DEMO_LESSON_META.subject,
-        gradeLabel: DEMO_LESSON_META.gradeLabel,
-        learningGoal: PRESENT_PERFECT.learningGoal,
-        check: { prompt: PRESENT_PERFECT.prompt, criteria: PRESENT_PERFECT.criteria, expectedMisconceptions: PRESENT_PERFECT.expectedMisconceptions, askConfidence: true },
-        isDemo: true,
-      }),
-    ],
+    (_m, body) => {
+      const id = (body as { scenario?: unknown } | null)?.scenario;
+      const scenario = findScenario(typeof id === "string" ? id : DEFAULT_SCENARIO_ID);
+      if (!scenario) throw new HttpError(400, "없는 데모 수업입니다.", "bad_scenario");
+      const t = scenarioTemplate(scenario);
+      return [
+        201,
+        createLesson({
+          title: scenario.title,
+          subject: "영어",
+          gradeLabel: scenario.gradeLabel,
+          learningGoal: t.learningGoal,
+          check: { prompt: t.prompt, criteria: t.criteria, expectedMisconceptions: t.expectedMisconceptions, askConfidence: true },
+          isDemo: true,
+        }),
+      ];
+    },
   ],
   [
     "GET",

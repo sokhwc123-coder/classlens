@@ -90,7 +90,7 @@ test("교사-학생 전체 순환: 수업 생성 → 참여 → 응답 → 분�
 test("데모 모드: 가상 데이터 표시와 사전 계산 결과", async ({ page }) => {
   await page.goto("/");
   await page.screenshot({ path: `${SHOTS}/10-landing.png`, fullPage: true });
-  await page.goto("/demo");
+  await page.goto("/demo?s=present-perfect");
   await expect(page).toHaveURL(/\/teacher\/lessons\/.*tour=1/, { timeout: 30_000 });
   await expect(page.getByText(/가상/).first()).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/11-demo-start.png`, fullPage: true });
@@ -105,7 +105,7 @@ test("데모 모드: 가상 데이터 표시와 사전 계산 결과", async ({ 
 });
 
 test("데모: 가상 응답이 다 오기 전에 분석해도 빈 패턴·틀린 숫자가 표시되지 않는다", async ({ page }) => {
-  await page.goto("/demo");
+  await page.goto("/demo?s=present-perfect");
   await expect(page).toHaveURL(/tour=1/, { timeout: 30_000 });
   await page.getByRole("button", { name: "학생에게 질문 보내기" }).click();
   await page.getByRole("button", { name: /가상 학생 30명 응답 받기/ }).click();

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { ApiError } from "@/lib/client/api";
 import type { CheckDTO } from "@/lib/types";
+import { scenarioForPrompt } from "@/lib/demo/scenarios";
 import { BlindToggle } from "./BlindReview";
 import { Button, ButtonLink, cx } from "../ui";
 import type { DashCtx } from "./Dashboard";
@@ -19,7 +20,15 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
   const target = re ?? first;
   const run = ctx.runFor(target.id);
   const simCount = state.responses.filter((r) => r.checkId === target.id && state.participants.find((p) => p.id === r.participantId)?.isSimulated).length;
-  const expected = re ? 29 : 30;
+  const scenario = scenarioForPrompt(first.prompt);
+  const expected = re ? scenario.round2.length : scenario.round1.length;
+  const absent = scenario.round1.length - scenario.round2.length;
+  const grade = scenario.gradeLabel.split(" · ")[0];
+  const topic = scenario.title.replace("[데모] ", "");
+  const topPatterns = scenario.round1Summary.patterns
+    .map((p) => ({ label: p.label, n: scenario.round1.filter((i) => i.patterns.includes(p.key)).length }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 2);
 
   async function act(fn: () => Promise<unknown>) {
     setErr(null);
@@ -57,8 +66,8 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
   if (first.status === "draft") {
     step = {
       n: 1,
-      title: "고1 영어 수업, 현재완료를 설명한 직후입니다",
-      body: "\"이해했나요?\"라고 묻는 대신, 두 문장의 의미 차이를 학생 자신의 말로 설명하게 합니다. 질문을 학생들에게 보내 보세요.",
+      title: `${grade} 영어 수업, 방금 개념 설명을 마쳤습니다`,
+      body: `주제: ${topic}. "이해했나요?"라고 묻는 대신, 학생 자신의 말로 설명하게 합니다. 아래 질문을 학생들에게 보내 보세요.`,
       action: <Button variant="demo" loading={busy} onClick={() => act(() => ctx.call(`/checks/${first.id}`, "PATCH", { status: "open" }))}>질문 보내기</Button>,
     };
   } else if (!re && !run && simCount < expected) {
@@ -67,10 +76,10 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
       title: "학생들이 휴대폰으로 답하고 있습니다",
       body: (
         <>
-          가상 학생 30명의 답변이 실시간으로 들어오는 모습을 확인하세요. 휴대폰으로 <b>{location.host}/join</b>에 접속해 코드 <b>{state.lesson.joinCode}</b>를 입력하면 직접 학생으로 참여할 수도 있습니다.
+          가상 학생 {scenario.round1.length}명의 답변이 실시간으로 들어오는 모습을 확인하세요. 휴대폰으로 <b>{location.host}/join</b>에 접속해 코드 <b>{state.lesson.joinCode}</b>를 입력하면 직접 학생으로 참여할 수도 있습니다.
         </>
       ),
-      action: <Button variant="demo" loading={busy} onClick={stream}>가상 학생 30명 응답 받기</Button>,
+      action: <Button variant="demo" loading={busy} onClick={stream}>가상 학생 {scenario.round1.length}명 응답 받기</Button>,
     };
   } else if (!re && (!run || run.status !== "done")) {
     step = {
@@ -90,14 +99,14 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
     step = {
       n: 4,
       title: "정답률이 아니라 '무엇을 오해하는지'가 보입니다",
-      body: "패턴 카드에서 '두 문장의 의미가 같다고 봄'(6명)과 '형태만 설명'(6명)을 확인하고, 추천 활동 하나를 '이 활동 사용하기'로 고르세요. 학생별 답변의 노란 표시가 판단 근거이며, 분류는 교사가 수정할 수 있습니다. 설명을 마쳤다면 아래 '재평가 만들기'를 누르세요.",
+      body: `패턴 카드에서 ${topPatterns.map((p) => `'${p.label}'(${p.n}명)`).join("과 ")}을 확인하고, 추천 활동 하나를 '이 활동 사용하기'로 고르세요. 학생별 답변의 노란 표시가 판단 근거이며, 분류는 교사가 수정할 수 있습니다. 설명을 마쳤다면 아래 '재평가 만들기'를 누르세요.`,
       action: <Button variant="demo" onClick={() => document.getElementById("reassess-cta")?.scrollIntoView({ behavior: "smooth", block: "center" })}>재평가 버튼으로 이동</Button>,
     };
   } else if (!run && simCount < expected) {
     step = {
       n: 5,
       title: "같은 목표, 새로운 맥락으로 다시 확인합니다",
-      body: "재평가는 설명뿐 아니라 '상황에 맞는 문장 고르기'까지 묻습니다. 가상 학생들의 재평가 응답을 받아 보세요. (1명은 결석으로 설정되어 있습니다)",
+      body: `${scenario.reassessNote} 가상 학생들의 재평가 응답을 받아 보세요.${absent > 0 ? ` (${absent}명은 결석으로 설정되어 있습니다)` : ""}`,
       action: <Button variant="demo" loading={busy} onClick={stream}>재평가 응답 받기</Button>,
     };
   } else if (!run || run.status !== "done") {
@@ -119,7 +128,7 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
       action: (
         <div className="flex flex-wrap gap-2">
           <ButtonLink href="/teacher/new" variant="demo">내 수업 만들기</ButtonLink>
-          <ButtonLink href="/demo" variant="secondary">데모 다시 하기</ButtonLink>
+          <ButtonLink href="/demo" variant="secondary">다른 데모 수업 고르기</ButtonLink>
         </div>
       ),
     };
@@ -127,18 +136,18 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
 
   if (hidden) {
     return (
-      <button className="no-print mb-4 text-sm font-semibold text-demo hover:underline" onClick={() => setHidden(false)}>
+      <button className="no-print mb-4 text-sm font-semibold text-ink-2 hover:underline" onClick={() => setHidden(false)}>
         데모 안내 다시 보기
       </button>
     );
   }
 
   return (
-    <section className="no-print mb-5 rounded-xl border border-demo/25 bg-demo-soft p-4 sm:p-5" aria-label="데모 안내">
+    <section className="no-print mb-5 border-l-4 border-demo bg-demo-soft p-4 sm:p-5" aria-label="데모 안내">
       <div className="flex items-start gap-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-demo text-base font-bold text-white">{step.n}</span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-demo text-base font-bold text-white">{step.n}</span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold tracking-wide text-demo">데모 체험 · {step.n} / 6 · 모든 학생과 답변은 가상 데이터입니다</p>
+          <p className="text-[12px] font-bold tracking-wide text-demo">데모 체험 · {step.n} / 6 · 학생 이름과 답변은 모두 지어낸 가상 데이터입니다</p>
           <p className="mt-0.5 text-[17px] font-bold text-ink">{step.title}</p>
           <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{step.body}</p>
           {step.action && <div className={cx("mt-3")}>{step.action}</div>}

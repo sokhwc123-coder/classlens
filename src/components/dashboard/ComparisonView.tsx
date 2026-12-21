@@ -115,7 +115,7 @@ export function ComparisonView({ ctx, beforeCheckId, afterCheck, beforeRun, afte
                 ["all", `전체 ${cmp.students.length}`],
               ] as [StudentFilter, string][]
             ).map(([k, l]) => (
-              <button key={k} onClick={() => setSf(k)} aria-pressed={sf === k} className={cx("rounded-full border px-3 py-1 text-[13px] font-semibold", sf === k ? "border-ink bg-ink text-white" : "border-line-2 text-ink-2 hover:bg-canvas")}>
+              <button key={k} onClick={() => setSf(k)} aria-pressed={sf === k} className={cx("rounded-sm border px-3 py-1 text-[13px] font-semibold", sf === k ? "border-ink bg-ink text-white" : "border-line-2 text-ink-2 hover:bg-canvas")}>
                 {l}
               </button>
             ))}

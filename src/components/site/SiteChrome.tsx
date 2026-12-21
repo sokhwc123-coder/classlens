@@ -13,6 +13,59 @@ const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "about", href: "/about", label: "작동 방식" },
 ];
 
+/**
+ * 작업 화면(내 수업·새 수업·데모 선택·참여·대시보드) 공통 상단 막대.
+ * 공개 페이지의 배너는 빼고, 같은 메뉴를 짙은 띠에 담아 어느 화면에서든 같은 자리에서 이동할 수 있게 한다.
+ */
+export function AppBar({ active, minimal }: { active?: NavKey; minimal?: boolean }) {
+  return (
+    <div className="bg-night text-white">
+      <div className="mx-auto flex h-12 max-w-7xl items-center gap-4 px-4 sm:px-6">
+        {minimal ? (
+          <Logo light />
+        ) : (
+          <Link href="/" aria-label="ClassLens 홈" className="shrink-0">
+            <Logo light />
+          </Link>
+        )}
+        {!minimal && (
+          <nav aria-label="주 메뉴" className="-mr-2 ml-auto overflow-x-auto">
+            <ul className="flex text-[14px]">
+              {NAV.filter((n) => n.key !== "home").map((n) => (
+                <li key={n.key}>
+                  <Link
+                    href={n.href}
+                    aria-current={active === n.key ? "page" : undefined}
+                    className={cx(
+                      "block border-b-[3px] px-2.5 pt-3.5 pb-[11px] whitespace-nowrap",
+                      active === n.key ? "border-teal-band font-semibold text-white" : "border-transparent text-white/75 hover:text-white",
+                    )}
+                  >
+                    {n.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 작업 화면의 제목 줄: 큰 제목 + 한 줄 설명 + 오른쪽 주 행동 */
+export function PageTitle({ title, sub, action }: { title: ReactNode; sub?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-4">
+      <div>
+        <h1 className="text-[26px] leading-tight font-bold tracking-tight sm:text-[30px]">{title}</h1>
+        {sub && <p className="mt-1.5 text-[15px] text-ink-2">{sub}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
 /** 공개 페이지 공통 머리글: 상단 띠 → 배너 → 메뉴 줄 (교사 작업 화면에는 쓰지 않는다) */
 export function SiteHeader({ active, band }: { active?: NavKey; band?: ReactNode }) {
   return (
@@ -114,7 +167,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto bg-night text-white/80">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between">
-        <Logo className="text-white [&_span]:text-white" />
+        <Logo light />
         <p>전북대학교 사범대학 AI·에듀테크 경진대회 출품작 (베타) · AI의 분류는 성적이 아닙니다</p>
       </div>
     </footer>

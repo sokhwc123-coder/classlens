@@ -330,7 +330,7 @@ function ResponseReview({ ctx, run, filter, setFilter, patterns }: { ctx: DashCt
             key={i}
             onClick={() => setFilter(c.f)}
             aria-pressed={same(filter, c.f)}
-            className={cx("rounded-full border px-3 py-1 text-[13px] font-semibold", same(filter, c.f) ? "border-ink bg-ink text-white" : "border-line-2 text-ink-2 hover:bg-canvas")}
+            className={cx("rounded-sm border px-3 py-1 text-[13px] font-semibold", same(filter, c.f) ? "border-ink bg-ink text-white" : "border-line-2 text-ink-2 hover:bg-canvas")}
           >
             {c.label}
           </button>

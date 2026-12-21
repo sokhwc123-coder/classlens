@@ -3,23 +3,26 @@ import { getDb } from "../db";
 import { HttpError } from "../http";
 import * as repo from "../repo";
 import { hashSecret, newId, newSecret, nicknameKey } from "../security";
-import { PRESENT_PERFECT } from "../templates";
 import type { AnalysisSummary, CheckDTO, LessonDTO } from "../types";
-import { DEMO_LESSON_META, ROUND1, ROUND1_SUMMARY, ROUND2, ROUND2_SUMMARY, type DemoItem } from "./data";
+import type { DemoItem, DemoScenario } from "./data";
+import { DEFAULT_SCENARIO_ID, findScenario, scenarioForPrompt, scenarioTemplate } from "./scenarios";
 
 export const PRECOMPUTED_LABEL = "precomputed-demo-v1";
 
-export async function createDemoLesson() {
+export async function createDemoLesson(scenarioId?: string) {
+  const scenario = findScenario(scenarioId ?? DEFAULT_SCENARIO_ID);
+  if (!scenario) throw new HttpError(400, "없는 데모 수업입니다.", "bad_scenario");
+  const t = scenarioTemplate(scenario);
   await repo.cleanupExpired().catch(() => 0);
   const created = await repo.createLesson({
-    title: DEMO_LESSON_META.title,
-    subject: DEMO_LESSON_META.subject,
-    gradeLabel: DEMO_LESSON_META.gradeLabel,
-    learningGoal: PRESENT_PERFECT.learningGoal,
+    title: scenario.title,
+    subject: "영어",
+    gradeLabel: scenario.gradeLabel,
+    learningGoal: t.learningGoal,
     check: {
-      prompt: PRESENT_PERFECT.prompt,
-      criteria: PRESENT_PERFECT.criteria,
-      expectedMisconceptions: PRESENT_PERFECT.expectedMisconceptions,
+      prompt: t.prompt,
+      criteria: t.criteria,
+      expectedMisconceptions: t.expectedMisconceptions,
       askConfidence: true,
     },
     isDemo: true,
@@ -27,9 +30,12 @@ export async function createDemoLesson() {
   return created;
 }
 
-/** 데모 질문이 몇 번째 라운드인지 판단: 연결된 진단이 있으면 재평가 */
-function roundFor(check: CheckDTO): DemoItem[] {
-  return check.linkedCheckId ? ROUND2 : ROUND1;
+/** 이 질문이 어느 시나리오의 몇 번째 라운드인지: 연결된 진단이 있으면 재평가, 시나리오는 진단 질문 문장으로 찾는다 */
+async function roundFor(lesson: LessonDTO, check: CheckDTO): Promise<{ scenario: DemoScenario; items: DemoItem[]; isRound2: boolean }> {
+  const isRound2 = Boolean(check.linkedCheckId);
+  const base = isRound2 ? await repo.getCheck(lesson.id, check.linkedCheckId!).catch(() => check) : check;
+  const scenario = scenarioForPrompt(base.prompt);
+  return { scenario, items: isRound2 ? scenario.round2 : scenario.round1, isRound2 };
 }
 
 /**
@@ -40,7 +46,7 @@ export async function simulateResponses(lesson: LessonDTO, check: CheckDTO, n: n
   if (!lesson.isDemo) throw new HttpError(403, "가상 응답은 데모 수업에서만 사용할 수 있습니다.", "not_demo");
   if (check.status !== "open") throw new HttpError(409, "질문이 열려 있을 때만 응답을 받을 수 있습니다.", "check_closed");
   const db = await getDb();
-  const items = roundFor(check);
+  const { items } = await roundFor(lesson, check);
   const existing = await db.query<{ nickname: string }>(
     `SELECT p.nickname FROM responses r JOIN participants p ON p.id=r.participant_id WHERE r.check_id=$1 AND p.is_simulated`,
     [check.id],
@@ -81,9 +87,8 @@ export async function applyPrecomputed(lesson: LessonDTO, check: CheckDTO): Prom
     [check.id],
   );
   if (rows.length === 0) throw new HttpError(400, "분석할 답변이 아직 없습니다.", "no_responses");
-  const items = roundFor(check);
-  const isRound2 = Boolean(check.linkedCheckId);
-  const base = isRound2 ? ROUND2_SUMMARY : ROUND1_SUMMARY;
+  const { scenario, items, isRound2 } = await roundFor(lesson, check);
+  const base = isRound2 ? scenario.round2Summary : scenario.round1Summary;
 
   const byNick = new Map(items.map((i) => [i.nickname, i]));
   const keysByResponse = new Map<string, string[]>();
@@ -113,7 +118,7 @@ export async function applyPrecomputed(lesson: LessonDTO, check: CheckDTO): Prom
       responseUpdatedAt: new Date(r.updated_at).toISOString(),
       aiCategory: "insufficient" as const,
       aiConfidence: "low" as const,
-      criteria: [1, 2, 3].map((n) => ({ criterionId: `c${n}`, rating: "not_evident" as const, evidence: "" })),
+      criteria: check.criteria.map((_, i) => i + 1).map((n) => ({ criterionId: `c${n}`, rating: "not_evident" as const, evidence: "" })),
       evidence: [],
       rationale: "직접 참여해 작성한 답변은 사전 작성된 예시 분석에 포함되어 있지 않습니다. 실제 AI 분석이 연결된 환경에서 분석할 수 있습니다. 교사 판단으로 분류를 지정해 보세요.",
       flags: ["not_in_precomputed"],
@@ -152,7 +157,7 @@ export async function applyPrecomputed(lesson: LessonDTO, check: CheckDTO): Prom
     classSummary,
     patterns,
     recommendations,
-    reassessmentDraft: isRound2 ? null : { prompt: PRESENT_PERFECT.reassessment.prompt, note: "같은 학습 목표를 '병원 근무'라는 새 맥락에서, 설명과 적용(문장 고르기)으로 확인합니다." },
+    reassessmentDraft: isRound2 ? null : { prompt: scenarioTemplate(scenario).reassessment.prompt, note: scenario.reassessNote },
   };
 
   const runId = await repo.startRun(lesson.id, check.id, "precomputed", PRECOMPUTED_LABEL, "demo", rows.length);

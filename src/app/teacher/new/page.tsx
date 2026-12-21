@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Button, Card, Field, inputCls, Logo, Notice } from "@/components/ui";
+import { Button, Card, Field, inputCls, Notice } from "@/components/ui";
+import { AppBar, PageTitle } from "@/components/site/SiteChrome";
 import { api, ApiError, saveLesson } from "@/lib/client/api";
 import { findTemplate, PRESENT_PERFECT, type LessonTemplate } from "@/lib/templates";
 import type { LessonDTO } from "@/lib/types";
@@ -87,21 +88,23 @@ function NewLessonForm() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-6">
-      <header className="mb-6 flex items-center justify-between">
-        <Link href="/teacher">
-          <Logo />
-        </Link>
-      </header>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">새 수업 만들기</h1>
-          <p className="mt-1 text-sm text-ink-2">학습 목표와 질문, 평가 기준만 정하면 됩니다. 약 2분이면 충분해요.</p>
-        </div>
-        <Button type="button" variant="secondary" size="sm" onClick={() => fillExample()}>
-          예시로 채우기 (고1 현재완료)
-        </Button>
-      </div>
+    <>
+    <AppBar active="teacher" />
+    <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
+      <PageTitle
+        title="새 수업 만들기"
+        sub="학습 목표, 질문, 평가 기준 세 가지만 정하면 됩니다."
+        action={
+          <div className="flex gap-2">
+            <Link href="/library" className="inline-flex h-8 items-center rounded-sm bg-teal px-3 text-sm font-semibold text-white hover:bg-teal-ink">
+              라이브러리에서 고르기
+            </Link>
+            <Button type="button" variant="secondary" size="sm" onClick={() => fillExample()}>
+              예시로 채우기
+            </Button>
+          </div>
+        }
+      />
 
       {fromLibrary && (
         <Notice tone="success" className="mt-4" title={`질문 라이브러리: ${fromLibrary.label}`}>
@@ -196,5 +199,6 @@ function NewLessonForm() {
         </div>
       </form>
     </main>
+    </>
   );
 }

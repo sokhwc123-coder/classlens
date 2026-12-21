@@ -17,9 +17,10 @@
   --color-canvas: #f6f8fb;
   --color-surface: #ffffff;
 
-  --color-brand: #2f5bd3;
-  --color-brand-ink: #1f3f9e;
-  --color-brand-soft: #eaf0fd;
+  /* 주 색: 칠판 같은 짙은 남색 (밝은 파랑·보라 그라데이션 같은 'AI 앱' 느낌을 피함) */
+  --color-brand: #1d3f66;
+  --color-brand-ink: #10263f;
+  --color-brand-soft: #e9eff6;
 
   /* 이해 상태 범주 */
   --color-understood: #178a68;
@@ -41,8 +42,17 @@
   --color-teal-band: #85bbb6;
   --color-night: #182536;
 
-  --color-demo: #7a3fd0;
-  --color-demo-soft: #f3ecfd;
+  /* 데모(가상 데이터) 표시: 범주 색과 겹치지 않는 흑연색 */
+  --color-demo: #474d57;
+  --color-demo-soft: #eef0f3;
+
+  /* 모서리: 둥근 카드·알약 대신 거의 각진 평면 (BBC Learning English 식 타일 구조) */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
 }
 
 html {

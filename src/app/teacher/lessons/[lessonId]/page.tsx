@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
 import { Suspense, use, useEffect, useState } from "react";
 import { Dashboard } from "@/components/dashboard/Dashboard";
-import { ButtonLink, Card, Logo, Spinner } from "@/components/ui";
+import { ButtonLink, Card, Spinner } from "@/components/ui";
+import { AppBar } from "@/components/site/SiteChrome";
 import { getSavedLessons, getTeacherKey, saveLesson } from "@/lib/client/api";
 
 /**
@@ -39,11 +39,10 @@ export default function LessonPage({ params }: { params: Promise<{ lessonId: str
   }
   if (key === null) {
     return (
+      <>
+      <AppBar active="teacher" />
       <main className="mx-auto w-full max-w-lg flex-1 px-5 py-10">
-        <Link href="/">
-          <Logo />
-        </Link>
-        <Card className="mt-8 p-6">
+        <Card className="p-6">
           <h1 className="text-lg font-bold">이 기기에서 관리할 수 없는 수업입니다</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-2">
             수업을 만든 기기에서 &lsquo;관리 링크 복사&rsquo;를 눌러 받은 링크로 접속하면 이 기기에서도 관리할 수 있습니다. 관리 링크는 비밀번호처럼 다른 사람과
@@ -54,6 +53,7 @@ export default function LessonPage({ params }: { params: Promise<{ lessonId: str
           </ButtonLink>
         </Card>
       </main>
+      </>
     );
   }
   return (

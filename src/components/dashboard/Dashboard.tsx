@@ -6,6 +6,7 @@ import { api, ApiError, forgetLesson, saveLesson, getSavedLessons } from "@/lib/
 import { usePolling } from "@/lib/client/usePolling";
 import type { AnalysisRunDTO, CheckDTO, TeacherLessonState } from "@/lib/types";
 import { Button, ButtonLink, Card, cx, Logo, Notice, Pill, Spinner } from "../ui";
+import { AppBar } from "../site/SiteChrome";
 import { CheckPanel } from "./CheckPanel";
 import { DemoGuide } from "./DemoGuide";
 import { LoopStepper, currentStep } from "./LoopStepper";
@@ -119,14 +120,12 @@ export function Dashboard({ lessonId, teacherKey }: { lessonId: string; teacherK
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+      <AppBar active={lesson.isDemo ? "demo" : "teacher"} />
+      <header className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
-          <Link href="/teacher" className="shrink-0" aria-label="내 수업">
-            <Logo className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
-          </Link>
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2 truncate font-bold">
-              {lesson.isDemo && <Pill className="bg-demo-soft text-demo">데모 · 가상 데이터</Pill>}
+            <p className="flex items-center gap-2 truncate text-[17px] font-bold sm:text-[19px]">
+              {lesson.isDemo && <Pill className="bg-demo text-white">가상 데이터</Pill>}
               <span className="truncate">{lesson.title}</span>
             </p>
             <p className="truncate text-[13px] text-ink-3">
@@ -135,10 +134,10 @@ export function Dashboard({ lessonId, teacherKey }: { lessonId: string; teacherK
           </div>
           <button
             onClick={() => setShareOpen(true)}
-            className="flex shrink-0 items-center gap-2 rounded-lg border border-line-2 px-3 py-1.5 hover:bg-canvas"
+            className="flex shrink-0 items-center gap-2 rounded-sm bg-teal-band/40 px-3 py-1.5 text-teal-ink hover:bg-teal-band/60"
             aria-label={`참여 코드 ${lesson.joinCode} — 학생 참여 화면 열기`}
           >
-            <span className="hidden text-[12px] font-semibold text-ink-3 sm:inline">참여 코드</span>
+            <span className="hidden text-[12px] font-semibold sm:inline">참여 코드</span>
             <span className="font-mono text-lg font-bold tracking-widest">{lesson.joinCode.replace(/(\d{3})(\d{3})/, "$1 $2")}</span>
           </button>
           <div className="relative shrink-0">
@@ -150,7 +149,7 @@ export function Dashboard({ lessonId, teacherKey }: { lessonId: string; teacherK
               </svg>
             </button>
             {menuOpen && (
-              <div className="absolute right-0 mt-1 w-56 rounded-xl border border-line bg-white p-1 shadow-lg" onMouseLeave={() => setMenuOpen(false)}>
+              <div className="absolute right-0 mt-1 w-56 rounded-sm border border-line bg-white p-1 shadow-lg" onMouseLeave={() => setMenuOpen(false)}>
                 <MenuItem onClick={() => { setShareOpen(true); setMenuOpen(false); }}>학생 참여 화면 · 관리 링크</MenuItem>
                 <MenuItem onClick={() => { void call("", "PATCH", { joinOpen: !lesson.joinOpen }); setMenuOpen(false); }}>
                   {lesson.joinOpen ? "새 학생 참여 마감" : "학생 참여 다시 열기"}
@@ -205,7 +204,7 @@ function CheckTab({ check, index, selected, onClick }: { check: CheckDTO; index:
       role="tab"
       aria-selected={selected}
       onClick={onClick}
-      className={cx("-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-[15px] font-semibold whitespace-nowrap", selected ? "border-brand text-brand-ink" : "border-transparent text-ink-3 hover:text-ink")}
+      className={cx("-mb-px flex items-center gap-2 border-b-[3px] px-4 py-2.5 text-[15px] font-semibold whitespace-nowrap", selected ? "border-night text-ink" : "border-transparent text-ink-3 hover:text-ink")}
     >
       {label}
       {check.status === "open" && <span className="size-2 rounded-full bg-understood" aria-label="응답 받는 중" />}
@@ -215,7 +214,7 @@ function CheckTab({ check, index, selected, onClick }: { check: CheckDTO; index:
 
 function MenuItem({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
   return (
-    <button onClick={onClick} className={cx("block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-canvas", danger ? "text-misconception-ink" : "text-ink")}>
+    <button onClick={onClick} className={cx("block w-full rounded-sm px-3 py-2 text-left text-sm hover:bg-canvas", danger ? "text-misconception-ink" : "text-ink")}>
       {children}
     </button>
   );

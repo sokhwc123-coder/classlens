@@ -35,7 +35,7 @@ test("주제 타일과 필터: 가정법 → 2개, 학생 참여 띠는 코드 �
 });
 
 test("블라인드 검토: AI 결과를 가리고 교사가 먼저 판단 → 불일치만 비교 → 확정", async ({ page }) => {
-  await page.goto("/demo");
+  await page.goto("/demo?s=present-perfect");
   await expect(page.getByText(/가상/).first()).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "학생에게 질문 보내기" }).click();
   await page.getByRole("button", { name: /가상 학생 30명 응답 받기/ }).first().click();
@@ -70,4 +70,19 @@ test("블라인드 검토: AI 결과를 가리고 교사가 먼저 판단 → �
   await page.getByRole("button", { name: "AI 판단 채택" }).first().click();
   await expect(page.getByText("AI 판단을 채택함").first()).toBeVisible();
   await expect(page.getByText(/AI 원래 판단/).first()).toBeVisible(); // 확정한 교사 판단이 학생별 목록에 반영됨
+});
+
+test("데모 고르기: 관계대명사 수업 → 가상 응답 → 사전 분석 → 패턴 표시", async ({ page }) => {
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { name: /수업을 하나 고르세요/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /데모 시작$/ })).toHaveCount(4);
+  await page.getByRole("button", { name: /관계대명사.*데모 시작/ }).click();
+  await expect(page).toHaveURL(/\/teacher\/lessons\//, { timeout: 15_000 });
+  await expect(page.getByText(/형이 한 명|brother/).first()).toBeVisible();
+  await page.getByRole("button", { name: "학생에게 질문 보내기" }).click();
+  await page.getByRole("button", { name: /가상 학생 30명 응답 받기/ }).first().click();
+  await expect(page.getByText(/30개의 서술형 답변/)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /분석 (결과 )?보기/ }).first().click();
+  await expect(page.getByText("콤마는 의미 차이가 없다고 봄").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/패턴 카드에서 '콤마는 의미 차이가 없다고 봄'\(6명\)/)).toBeVisible();
 });
