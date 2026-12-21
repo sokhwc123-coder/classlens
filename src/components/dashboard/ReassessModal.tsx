@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/client/api";
-import { PRESENT_PERFECT } from "@/lib/templates";
+import { templateForPrompt } from "@/lib/templates";
 import type { CheckDTO } from "@/lib/types";
 import { Button, Field, inputCls, Modal, Notice } from "../ui";
 import type { DashCtx } from "./Dashboard";
@@ -16,9 +16,9 @@ export function ReassessModal({ open, onClose, ctx, baseCheck, draft }: { open: 
   useEffect(() => {
     if (!open) return;
     // 예시(템플릿) 질문으로 진단한 경우, 설명+적용 과제로 미리 설계한 재평가 문항과 기준을 우선 제안한다
-    const isTemplate = baseCheck.prompt === PRESENT_PERFECT.prompt;
-    setPrompt(isTemplate ? PRESENT_PERFECT.reassessment.prompt : (draft?.prompt ?? ""));
-    setCriteria(isTemplate ? [...PRESENT_PERFECT.reassessment.criteria] : baseCheck.criteria.map((c) => c.text));
+    const t = templateForPrompt(baseCheck.prompt);
+    setPrompt(t ? t.reassessment.prompt : (draft?.prompt ?? ""));
+    setCriteria(t ? [...t.reassessment.criteria] : baseCheck.criteria.map((c) => c.text));
     setErr(null);
   }, [open, draft, baseCheck]);
 

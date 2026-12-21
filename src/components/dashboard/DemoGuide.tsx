@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { ApiError } from "@/lib/client/api";
 import type { CheckDTO } from "@/lib/types";
+import { BlindToggle } from "./BlindReview";
 import { Button, ButtonLink, cx } from "../ui";
 import type { DashCtx } from "./Dashboard";
 
@@ -77,9 +78,12 @@ export function DemoGuide({ ctx, active }: { ctx: DashCtx; active: CheckDTO }) {
       title: "30개의 서술형 답변, 교사 혼자 수업 중에 다 읽을 수 있을까요?",
       body: "응답을 마감하고 분석 결과를 확인하세요. 실제 서비스에서는 AI가 평가 기준에 따라 분석하며, 데모에서는 미리 작성한 예시 분석을 보여줍니다.",
       action: (
-        <Button variant="demo" loading={busy} onClick={() => act(async () => { await ctx.call(`/checks/${first.id}`, "PATCH", { status: "closed" }); await ctx.call(`/checks/${first.id}/analyze`, "POST", { mode: "precomputed" }); })}>
-          응답 마감하고 분석 보기
-        </Button>
+        <div className="space-y-3">
+          <BlindToggle checkId={first.id} className="max-w-xl rounded-lg bg-white/70 p-2.5" />
+          <Button variant="demo" loading={busy} onClick={() => act(async () => { await ctx.call(`/checks/${first.id}`, "PATCH", { status: "closed" }); await ctx.call(`/checks/${first.id}/analyze`, "POST", { mode: "precomputed" }); })}>
+            응답 마감하고 분석 보기
+          </Button>
+        </div>
       ),
     };
   } else if (!re) {

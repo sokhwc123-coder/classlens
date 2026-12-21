@@ -35,6 +35,12 @@
   --color-insufficient-soft: #eceffb;
   --color-insufficient-ink: #3a4d9a;
 
+  /* 공개 페이지(첫 화면·질문 라이브러리) 보조색 */
+  --color-teal: #3d7c77;
+  --color-teal-ink: #24524e;
+  --color-teal-band: #85bbb6;
+  --color-night: #182536;
+
   --color-demo: #7a3fd0;
   --color-demo-soft: #f3ecfd;
 }

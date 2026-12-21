@@ -1,14 +1,24 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Button, Card, Field, inputCls, Logo, Notice } from "@/components/ui";
 import { api, ApiError, saveLesson } from "@/lib/client/api";
-import { PRESENT_PERFECT } from "@/lib/templates";
+import { findTemplate, PRESENT_PERFECT, type LessonTemplate } from "@/lib/templates";
 import type { LessonDTO } from "@/lib/types";
 
 export default function NewLesson() {
+  return (
+    <Suspense>
+      <NewLessonForm />
+    </Suspense>
+  );
+}
+
+function NewLessonForm() {
   const router = useRouter();
+  const search = useSearchParams();
+  const fromLibrary = findTemplate(search.get("template"));
   const [title, setTitle] = useState("");
   const [gradeLabel, setGradeLabel] = useState("");
   const [subject, setSubject] = useState("영어");
@@ -32,8 +42,13 @@ export default function NewLesson() {
       .catch(() => undefined);
   }, []);
 
-  function fillExample() {
-    const t = PRESENT_PERFECT;
+  // 질문 라이브러리에서 고른 질문으로 미리 채우기
+  useEffect(() => {
+    if (fromLibrary) fillExample(fromLibrary);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromLibrary?.id]);
+
+  function fillExample(t: LessonTemplate = PRESENT_PERFECT) {
     setTitle(t.title);
     setGradeLabel(t.gradeLabel);
     setSubject(t.subject);
@@ -83,10 +98,19 @@ export default function NewLesson() {
           <h1 className="text-2xl font-bold">새 수업 만들기</h1>
           <p className="mt-1 text-sm text-ink-2">학습 목표와 질문, 평가 기준만 정하면 됩니다. 약 2분이면 충분해요.</p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={fillExample}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => fillExample()}>
           예시로 채우기 (고1 현재완료)
         </Button>
       </div>
+
+      {fromLibrary && (
+        <Notice tone="success" className="mt-4" title={`질문 라이브러리: ${fromLibrary.label}`}>
+          질문과 평가 기준을 미리 채웠습니다. 우리 반에 맞게 고친 뒤 수업을 만드세요.{" "}
+          <Link href="/library" className="font-semibold underline-offset-2 hover:underline">
+            다른 질문 고르기
+          </Link>
+        </Notice>
+      )}
 
       {aiOn === false && (
         <Notice tone="warn" className="mt-4">

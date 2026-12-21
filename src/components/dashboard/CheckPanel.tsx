@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/client/api";
 import { CONFIDENCE_LABEL, type CheckDTO } from "@/lib/types";
 import { Button, Card, Notice, Pill, Spinner } from "../ui";
 import { AnalysisView } from "./AnalysisView";
+import { BlindToggle } from "./BlindReview";
 import { ComparisonView } from "./ComparisonView";
 import type { DashCtx } from "./Dashboard";
 
@@ -78,6 +79,7 @@ export function CheckPanel({ ctx, check }: { ctx: DashCtx; check: CheckDTO }) {
                     {check.status === "open" ? "응답 마감하고 분석 결과 보기" : "분석 결과 보기"}
                   </Button>
                 )}
+                {(canAI || isDemo) && <BlindToggle checkId={check.id} className="mt-1 rounded-lg bg-canvas p-2.5" />}
                 {!canAI && !isDemo && check.status === "open" && (
                   <Button onClick={() => setStatus("closed")} loading={busy === "closed"} variant="secondary">
                     응답 마감

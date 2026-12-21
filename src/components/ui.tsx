@@ -7,13 +7,14 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "demo";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "demo" | "teal";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-ink disabled:bg-brand/50",
   secondary: "bg-surface text-ink border border-line-2 hover:bg-canvas disabled:text-ink-3",
   ghost: "text-ink-2 hover:bg-canvas disabled:text-ink-3",
   danger: "bg-surface text-misconception-ink border border-misconception/40 hover:bg-misconception-soft",
   demo: "bg-demo text-white hover:brightness-110",
+  teal: "bg-teal text-white hover:bg-teal-ink disabled:bg-teal/50",
 };
 
 export function Button({

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import Home from "@/app/page";
 import DemoStart from "@/app/demo/page";
 import About from "@/app/about/page";
+import Library from "@/app/library/page";
 import JoinPage from "@/app/join/page";
 import PlayPage from "@/app/play/page";
 import TeacherHome from "@/app/teacher/page";
@@ -34,10 +35,10 @@ const paneControl: Partial<Record<PaneName, { push: (p: string) => void; scrollT
 // 실제 화면 코드가 window.scrollTo / document.getElementById 를 쓰는 곳을 화면 영역 기준으로 바꾸기 위한 연결점 (build.mjs 참고)
 (window as unknown as Record<string, unknown>).__clTeacherScroll = () => paneControl.teacher?.scrollTop();
 
-const paramCache = new Map<string, Promise<Record<string, string>>>();
-const paramsFor = (key: string, value: Record<string, string>) => {
+const paramCache = new Map<string, Promise<unknown>>();
+const paramsFor = <T,>(key: string, value: T): Promise<T> => {
   if (!paramCache.has(key)) paramCache.set(key, Promise.resolve(value));
-  return paramCache.get(key)!;
+  return paramCache.get(key) as Promise<T>;
 };
 
 function JoinWithCode({ code }: { code: string }) {
@@ -67,6 +68,7 @@ function RouteView({ path }: { path: string }) {
   if (p === "/") return <Home />;
   if (p === "/demo") return <DemoStart />;
   if (p === "/about") return <About />;
+  if (p === "/library") return <Library />;
   if (p === "/join") return <JoinPage />;
   if ((m = p.match(/^\/j\/([^/]+)$/))) return <JoinWithCode code={m[1]!} />;
   if (p === "/play") return <PlayPage />;

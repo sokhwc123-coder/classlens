@@ -16,6 +16,7 @@ import {
 } from "@/lib/types";
 import { Button, Card, CategoryBadge, cx, Highlighted, Notice, Pill } from "../ui";
 import type { DashCtx } from "./Dashboard";
+import { BlindCompare, BlindJudge, useBlindForRun } from "./BlindReview";
 import { DistributionBar } from "./DistributionBar";
 import { ReassessModal } from "./ReassessModal";
 
@@ -34,11 +35,23 @@ export function AnalysisView({ ctx, check, run }: { ctx: DashCtx; check: CheckDT
   const needsReview = run.classifications.filter((c) => needsReviewOf(c)).length;
   const hasReassessment = ctx.state.checks.some((c) => c.linkedCheckId === check.id);
 
+  const blind = useBlindForRun(check.id, run.id);
+
   const scrollToResponses = () => document.getElementById("responses")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // 블라인드 검토 1단계: AI 분류·근거·패턴·추천을 모두 가리고 교사가 먼저 판단
+  if (blind.active)
+    return (
+      <div className="space-y-5">
+        <SourceBanner run={run} />
+        <BlindJudge ctx={ctx} run={run} checkId={check.id} />
+      </div>
+    );
 
   return (
     <div className="space-y-5">
       <SourceBanner run={run} />
+      {blind.compared && <BlindCompare ctx={ctx} run={run} checkId={check.id} patterns={summary.patterns} />}
 
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
