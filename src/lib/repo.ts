@@ -148,6 +148,8 @@ export async function createLesson(input: {
   const checkId = newId();
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = newJoinCode();
+    // 쓰기 발자국(wt_tasks)과 참여 코드가 겹치지 않게 한다 (같은 참여 화면에서 코드를 입력하므로)
+    if ((await db.query("SELECT 1 FROM wt_tasks WHERE join_code=$1", [code])).length) continue;
     try {
       await db.tx(async (q) => {
         await q(
@@ -553,5 +555,11 @@ export async function cleanupExpired(): Promise<number> {
        OR (last_activity_at < now() - make_interval(days => $2::int)) RETURNING id`,
     [demoHours, lessonDays],
   );
-  return rows.length;
+  // 쓰기 발자국 과제도 같은 기준으로 정리한다 (학생·글·기록은 ON DELETE CASCADE)
+  const wt = await db.query(
+    `DELETE FROM wt_tasks WHERE (is_demo AND last_activity_at < now() - make_interval(hours => $1::int))
+       OR (last_activity_at < now() - make_interval(days => $2::int)) RETURNING id`,
+    [demoHours, lessonDays],
+  );
+  return rows.length + wt.length;
 }

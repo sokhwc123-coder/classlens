@@ -27,8 +27,13 @@
 | 데모 수업 4종(모두 고1: 현재완료 · 관계대명사 · remember to/-ing · 가정법), 가상 이름, 장난·지시문 답변 없음 | ✅ | ✅ 단위(시나리오 무결성 32건)·E2E·API 전 과정 4종 | D-16, D-19 |
 | 학생별 재평가(1차 결과 → 생각할 거리/기본/도전 과제, 기준 동일) | ✅ | ✅ 단위·API(학생별 문장, 교사 수정 반영, 늦게 온 학생, 길이 제한)·E2E·단일 HTML 워크스루 | D-18 |
 | 단일 HTML 데모 `standalone/ClassLens-Demo.html` | ✅ | ✅ 자동 점검 21단계, 외부 요청 0 | `standalone/README.md` |
+| **쓰기 발자국(WriteTrail) `/write`**: 단계별 AI 허용 수준·과정 기록/재생·AI 활용 내역 자동·확인할 지점·구술 확인 질문·교사 채점·학급 요약·가상 학급 24명 | ✅ | ✅ 단위·API 29·E2E 4·수동 전 과정 | D-21, `docs/competition/writetrail-explained.md` |
+| WriteTrail 실제 Claude 응답 | ✅ | ⚠️ 미검증 | 키·비용 승인 필요. 체험은 규칙 기반 응답(표시됨) |
 
 ## 최근 작업 기록
+- 2026-12-21 (5차): 출품 중심을 **쓰기 발자국(WriteTrail)** 하나로(D-21). 고1 영어 쓰기 수행평가에서 AI 대필 문제를 '탐지' 대신 '과정 기록과 확인'으로 푼다. 설계 `docs/writetrail/DESIGN.md`, 설명 `docs/competition/writetrail-explained.md`.
+  - 테스트: 타입 검사 통과, 단위 220, API 53(WriteTrail 29), E2E 11(WriteTrail 4), Labs 9. 체험자 학생→제출→교사 리포트 수동 점검 오류 없음.
+  - 미검증: 실제 AI 응답, 오프라인 재연결, 화면 이탈·붙여넣기 허용 모드 브라우저 동작, 인쇄·QR, 좁은 화면 교사 표.
 - 2026-12-21 (4차): ClassLens Labs 새 도구 3종(듣기 구멍 지도·근거 지도·문장 해부실, D-20, `docs/competition/labs-3-tools.md`). 서버 없음, `labs/`.
   - 테스트: 타입 검사 통과, 단위 124(전체), Labs 브라우저 9. TTS 실제 재생은 미검증.
 - 2026-12-21 (3차): 학생별 재평가(D-18), 고1 기준 재구성·데모 장난/지시문 답변 제거(D-19). 라이브러리 9개 모두 고1, 데모 4종 모두 고1(remember to/-ing 신규).

@@ -102,4 +102,89 @@ CREATE INDEX IF NOT EXISTS idx_responses_lesson ON responses(lesson_id);
 CREATE INDEX IF NOT EXISTS idx_runs_check ON analysis_runs(check_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_runs_started ON analysis_runs(started_at);
 CREATE INDEX IF NOT EXISTS idx_class_run ON classifications(run_id);
+-- ===== 쓰기 발자국 (WriteTrail) — docs/writetrail/DESIGN.md §5 =====
+CREATE TABLE IF NOT EXISTS wt_tasks (
+  id UUID PRIMARY KEY,
+  join_code TEXT NOT NULL UNIQUE,
+  teacher_key_hash TEXT NOT NULL,
+  title TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  grade_label TEXT NOT NULL DEFAULT '',
+  min_words INT NOT NULL,
+  max_words INT NOT NULL,
+  time_limit_min INT NOT NULL,
+  rubric JSONB NOT NULL DEFAULT '[]'::jsonb,
+  policy JSONB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','open','closed')),
+  current_stage SMALLINT NOT NULL DEFAULT 1 CHECK (current_stage BETWEEN 1 AND 4),
+  is_demo BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  opened_at TIMESTAMPTZ,
+  closed_at TIMESTAMPTZ,
+  last_activity_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS wt_students (
+  id UUID PRIMARY KEY,
+  task_id UUID NOT NULL REFERENCES wt_tasks(id) ON DELETE CASCADE,
+  nickname TEXT NOT NULL,
+  nickname_key TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  consented_at TIMESTAMPTZ,
+  is_simulated BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (task_id, nickname_key)
+);
+
+CREATE TABLE IF NOT EXISTS wt_docs (
+  student_id UUID PRIMARY KEY REFERENCES wt_students(id) ON DELETE CASCADE,
+  task_id UUID NOT NULL REFERENCES wt_tasks(id) ON DELETE CASCADE,
+  stage SMALLINT NOT NULL DEFAULT 1 CHECK (stage BETWEEN 1 AND 4),
+  plan_text TEXT NOT NULL DEFAULT '',
+  draft_text TEXT NOT NULL DEFAULT '',
+  final_text TEXT NOT NULL DEFAULT '',
+  reflection TEXT NOT NULL DEFAULT '',
+  submitted_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS wt_snapshots (
+  id BIGSERIAL PRIMARY KEY,
+  student_id UUID NOT NULL REFERENCES wt_students(id) ON DELETE CASCADE,
+  task_id UUID NOT NULL REFERENCES wt_tasks(id) ON DELETE CASCADE,
+  stage SMALLINT NOT NULL,
+  t_ms INT NOT NULL,
+  text TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wt_events (
+  id BIGSERIAL PRIMARY KEY,
+  student_id UUID NOT NULL REFERENCES wt_students(id) ON DELETE CASCADE,
+  task_id UUID NOT NULL REFERENCES wt_tasks(id) ON DELETE CASCADE,
+  stage SMALLINT NOT NULL,
+  t_ms INT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('paste','paste_blocked','away','ai','stage','submit')),
+  data JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS wt_reviews (
+  student_id UUID PRIMARY KEY REFERENCES wt_students(id) ON DELETE CASCADE,
+  task_id UUID NOT NULL REFERENCES wt_tasks(id) ON DELETE CASCADE,
+  viva JSONB,
+  viva_source TEXT CHECK (viva_source IN ('ai','precomputed','mock','rule')),
+  rubric_scores JSONB NOT NULL DEFAULT '{}'::jsonb,
+  teacher_note TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_wt_tasks_activity ON wt_tasks(last_activity_at);
+CREATE INDEX IF NOT EXISTS idx_wt_students_task ON wt_students(task_id);
+CREATE INDEX IF NOT EXISTS idx_wt_docs_task ON wt_docs(task_id);
+CREATE INDEX IF NOT EXISTS idx_wt_snapshots_student ON wt_snapshots(student_id, id);
+CREATE INDEX IF NOT EXISTS idx_wt_snapshots_task ON wt_snapshots(task_id);
+CREATE INDEX IF NOT EXISTS idx_wt_events_student ON wt_events(student_id, id);
+CREATE INDEX IF NOT EXISTS idx_wt_events_task ON wt_events(task_id, kind);
+CREATE INDEX IF NOT EXISTS idx_wt_events_ai_created ON wt_events(created_at) WHERE kind = 'ai';
+CREATE INDEX IF NOT EXISTS idx_wt_reviews_task ON wt_reviews(task_id);
 `;
