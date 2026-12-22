@@ -13,6 +13,7 @@ import * as task from "@/app/api/write/tasks/[taskId]/route";
 import * as review from "@/app/api/write/tasks/[taskId]/students/[studentId]/review/route";
 import * as student from "@/app/api/write/tasks/[taskId]/students/[studentId]/route";
 import * as viva from "@/app/api/write/tasks/[taskId]/students/[studentId]/viva/route";
+import * as feedback from "@/app/api/write/tasks/[taskId]/students/[studentId]/feedback/route";
 import * as summary from "@/app/api/write/tasks/[taskId]/summary/route";
 import * as tasks from "@/app/api/write/tasks/route";
 import * as templates from "@/app/api/write/templates/route";
@@ -32,6 +33,7 @@ const ROUTES: [RegExp, string[], Mod][] = [
   [/^\/api\/write\/tasks\/([^/]+)\/summary$/, ["taskId"], summary],
   [/^\/api\/write\/tasks\/([^/]+)\/students\/([^/]+)\/review$/, ["taskId", "studentId"], review],
   [/^\/api\/write\/tasks\/([^/]+)\/students\/([^/]+)\/viva$/, ["taskId", "studentId"], viva],
+  [/^\/api\/write\/tasks\/([^/]+)\/students\/([^/]+)\/feedback$/, ["taskId", "studentId"], feedback],
   [/^\/api\/write\/tasks\/([^/]+)\/students\/([^/]+)$/, ["taskId", "studentId"], student],
   [/^\/api\/write\/tasks\/([^/]+)$/, ["taskId"], task],
 ];

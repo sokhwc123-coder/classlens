@@ -5,6 +5,7 @@ import { Button, cx, Field, inputCls, Notice } from "@/components/ui";
 import { PageTitle } from "@/components/site/SiteChrome";
 import { PolicyEditor } from "@/components/write/teacher/PolicyEditor";
 import { DEFAULT_RUBRIC, RubricEditor } from "@/components/write/teacher/RubricEditor";
+import { DeviceChecklist } from "@/components/write/teacher/DeviceChecklist";
 import { StudentPreview } from "@/components/write/teacher/StudentPreview";
 import { TeacherBar } from "@/components/write/teacher/common";
 import { api, ApiError } from "@/lib/client/api";
@@ -86,9 +87,26 @@ export default function NewWriteTask() {
     setBusy(true);
     try {
       const r = await api<{ task: TaskDTO; teacherKey: string }>("/api/write/tasks", {
-        body: { title: title.trim(), prompt: prompt.trim(), gradeLabel: gradeLabel.trim(), minWords, maxWords, timeLimitMin, rubric, policy, accessCode: accessCode.trim() || undefined },
+        body: {
+          title: title.trim(),
+          prompt: prompt.trim(),
+          gradeLabel: gradeLabel.trim(),
+          minWords,
+          maxWords,
+          timeLimitMin,
+          rubric,
+          policy,
+          accessCode: accessCode.trim() || undefined,
+        },
       });
-      saveTask({ id: r.task.id, title: r.task.title, key: r.teacherKey, joinCode: r.task.joinCode, createdAt: r.task.createdAt, isDemo: false });
+      saveTask({
+        id: r.task.id,
+        title: r.task.title,
+        key: r.teacherKey,
+        joinCode: r.task.joinCode,
+        createdAt: r.task.createdAt,
+        isDemo: false,
+      });
       router.push(`/write/teacher/${r.task.id}?created=1`);
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : "과제를 만들지 못했습니다.");
@@ -100,7 +118,7 @@ export default function NewWriteTask() {
     <>
       <TeacherBar active="new" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <PageTitle title="새 쓰기 평가 만들기" sub="수업 시간 안에 쓰는 영어 쓰기 평가입니다. 단계마다 AI를 어디까지 허용할지 정합니다." />
+        <PageTitle title="새 쓰기 평가 만들기" sub="수업 시간 안에 학교 기기로 쓰는 영어 쓰기 평가입니다. 기본은 AI 없이 쓰기이며, 쓰는 과정이 기록됩니다." />
 
         <form onSubmit={submit} className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-8">
@@ -112,7 +130,13 @@ export default function NewWriteTask() {
                 <TplButton selected={picked === "blank"} onClick={() => pick("blank")} title="빈 과제" sub="직접 씁니다" />
                 {templates === null && <p className="self-center text-sm text-ink-3">예시를 불러오는 중…</p>}
                 {templates?.map((t) => (
-                  <TplButton key={t.id} selected={picked === t.id} onClick={() => pick(t.id)} title={t.title} sub={`${t.gradeLabel} · ${t.minWords}~${t.maxWords}단어 · ${t.timeLimitMin}분`} />
+                  <TplButton
+                    key={t.id}
+                    selected={picked === t.id}
+                    onClick={() => pick(t.id)}
+                    title={t.title}
+                    sub={`${t.gradeLabel} · ${t.minWords}~${t.maxWords}단어 · ${t.timeLimitMin}분`}
+                  />
                 ))}
               </div>
               {note && (
@@ -128,34 +152,72 @@ export default function NewWriteTask() {
               </h2>
               <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
                 <Field label="제목" htmlFor="title">
-                  <input id="title" className={inputCls} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="예: 학교에 바라는 점 이메일" />
+                  <input
+                    id="title"
+                    className={inputCls}
+                    value={title}
+                    maxLength={80}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="예: 학교에 바라는 점 이메일"
+                  />
                 </Field>
                 <Field label="학년·과목" htmlFor="grade">
                   <input id="grade" className={inputCls} value={gradeLabel} maxLength={30} onChange={(e) => setGradeLabel(e.target.value)} />
                 </Field>
               </div>
               <Field label="쓰기 과제 (학생에게 그대로 보입니다)" htmlFor="prompt" hint="영어 과제문과 한국어 안내를 함께 적어도 됩니다.">
-                <textarea id="prompt" className={inputCls + " min-h-[140px] resize-y leading-relaxed"} value={prompt} maxLength={1500} onChange={(e) => setPrompt(e.target.value)} />
+                <textarea
+                  id="prompt"
+                  className={inputCls + " min-h-[140px] resize-y leading-relaxed"}
+                  value={prompt}
+                  maxLength={1500}
+                  onChange={(e) => setPrompt(e.target.value)}
+                />
               </Field>
               <div className="grid grid-cols-3 gap-4 sm:max-w-md">
                 <Field label="최소 단어" htmlFor="minw">
-                  <input id="minw" type="number" min={10} max={600} className={inputCls} value={minWords} onChange={(e) => setMinWords(Number(e.target.value))} />
+                  <input
+                    id="minw"
+                    type="number"
+                    min={10}
+                    max={600}
+                    className={inputCls}
+                    value={minWords}
+                    onChange={(e) => setMinWords(Number(e.target.value))}
+                  />
                 </Field>
                 <Field label="최대 단어" htmlFor="maxw">
-                  <input id="maxw" type="number" min={10} max={600} className={inputCls} value={maxWords} onChange={(e) => setMaxWords(Number(e.target.value))} />
+                  <input
+                    id="maxw"
+                    type="number"
+                    min={10}
+                    max={600}
+                    className={inputCls}
+                    value={maxWords}
+                    onChange={(e) => setMaxWords(Number(e.target.value))}
+                  />
                 </Field>
                 <Field label="제한 시간(분)" htmlFor="tl">
-                  <input id="tl" type="number" min={5} max={120} className={inputCls} value={timeLimitMin} onChange={(e) => setTimeLimitMin(Number(e.target.value))} />
+                  <input
+                    id="tl"
+                    type="number"
+                    min={5}
+                    max={120}
+                    className={inputCls}
+                    value={timeLimitMin}
+                    onChange={(e) => setTimeLimitMin(Number(e.target.value))}
+                  />
                 </Field>
               </div>
             </section>
 
             <section aria-labelledby="pol">
               <h2 id="pol" className="text-[17px] font-bold">
-                단계별 AI 허용 수준
+                쓰는 동안 AI 사용
               </h2>
               <p className="mt-1 mb-3 text-sm text-ink-2">
-                2025.12 &lsquo;수행평가 AI 활용 관리 방안&rsquo;에 따라 교사가 미리 정하는 AI 사용 수준입니다. 학생 화면과 서버가 이 표를 그대로 따릅니다.
+                성적에 들어가는 수행평가는 <b>AI 없이</b>를 권장합니다. AI는 제출 뒤 선생님 쪽(피드백 초안·구술 질문)에서만 씁니다. 연습 쓰기라면 2025.12
+                &lsquo;수행평가 AI 활용 관리 방안&rsquo;처럼 교사가 단계별 허용 수준을 정할 수 있고, 학생 화면과 서버가 그대로 따릅니다.
               </p>
               <PolicyEditor policy={policy} onChange={setPolicy} />
             </section>
@@ -173,9 +235,11 @@ export default function NewWriteTask() {
             <StudentPreview policy={policy} minWords={minWords} maxWords={maxWords} timeLimitMin={timeLimitMin} />
             {aiOn === false && (
               <Notice tone="info" className="mt-4">
-                서버에 AI가 연결되어 있지 않아 학생 AI 도움은 꺼집니다. 과정 기록·재생·확인 지점·채점·규칙 기반 구술 질문은 그대로 쓸 수 있습니다.
+                서버에 AI가 연결되어 있지 않아 AI 기능(쓰는 중 도움·피드백 초안)은 꺼집니다. 과정 기록·재생·확인 지점·채점·규칙 기반 구술 질문은 그대로 쓸 수
+                있습니다.
               </Notice>
             )}
+            <DeviceChecklist className="mt-4" compact />
             {needsCode && (
               <div className="mt-4">
                 <Field label="교사 접근 코드" htmlFor="ac" hint="베타 기간에는 운영자가 알려 준 코드가 필요합니다.">

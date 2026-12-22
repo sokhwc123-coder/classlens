@@ -18,7 +18,21 @@ export const THRESHOLD_TEXT: Record<CheckpointKind, string> = {
 type Row = { label: string; value: number; note?: string };
 
 /** 가로 막대 목록 (한 색, 값은 글자로도 표시). 표 보기에서는 같은 숫자를 표로 보여 준다. */
-function BarList({ rows, max, unit, table, caption, colLabel }: { rows: Row[]; max?: number; unit: string; table: boolean; caption: string; colLabel: string }) {
+function BarList({
+  rows,
+  max,
+  unit,
+  table,
+  caption,
+  colLabel,
+}: {
+  rows: Row[];
+  max?: number;
+  unit: string;
+  table: boolean;
+  caption: string;
+  colLabel: string;
+}) {
   const m = Math.max(1, max ?? Math.max(...rows.map((r) => r.value), 1));
   if (table)
     return (
@@ -70,7 +84,11 @@ function BarList({ rows, max, unit, table, caption, colLabel }: { rows: Row[]; m
   );
 }
 
-const RUBRIC_SHADES: Record<"1" | "2" | "3", string> = { "3": "#24524e", "2": "#3d7c77", "1": "#85bbb6" };
+const RUBRIC_SHADES: Record<"1" | "2" | "3", string> = {
+  "3": "#24524e",
+  "2": "#3d7c77",
+  "1": "#85bbb6",
+};
 
 export function SummaryView({ taskId, teacherKey }: { taskId: string; teacherKey: string }) {
   const [table, setTable] = useState(false);
@@ -95,6 +113,7 @@ export function SummaryView({ taskId, teacherKey }: { taskId: string; teacherKey
         <dl className="flex flex-wrap gap-x-8 gap-y-2">
           <Stat label="참여" value={`${s.studentCount}명`} />
           <Stat label="제출" value={`${s.submittedCount}명`} />
+          <Stat label="피드백 보냄" value={`${s.feedback.released}명`} />
           <Stat label="구술 확인 기록" value={`${s.vivaDone}명`} />
           <Stat label="루브릭 채점" value={`${scored}명`} />
         </dl>
@@ -121,20 +140,29 @@ export function SummaryView({ taskId, teacherKey }: { taskId: string; teacherKey
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
+        {s.aiDuringWriting && (
+          <Card className="p-5">
+            <h3 className="font-bold">단계별 AI 사용</h3>
+            <p className="mt-0.5 mb-3 text-xs text-ink-3">막대 = 요청 횟수 · 옆 숫자 = 사용한 학생 수</p>
+            <BarList
+              table={table}
+              caption="단계별 AI 요청 횟수"
+              colLabel="요청"
+              unit="회"
+              rows={s.aiUse.map((a) => ({
+                label: `${a.stage} ${STAGE_LABEL[Number(a.stage) as Stage]}`,
+                value: a.requests,
+                note: `학생 ${a.students}명`,
+              }))}
+            />
+          </Card>
+        )}
         <Card className="p-5">
-          <h3 className="font-bold">단계별 AI 사용</h3>
-          <p className="mt-0.5 mb-3 text-xs text-ink-3">막대 = 요청 횟수 · 옆 숫자 = 사용한 학생 수</p>
-          <BarList
-            table={table}
-            caption="단계별 AI 요청 횟수"
-            colLabel="요청"
-            unit="회"
-            rows={s.aiUse.map((a) => ({ label: `${a.stage} ${STAGE_LABEL[Number(a.stage) as Stage]}`, value: a.requests, note: `학생 ${a.students}명` }))}
-          />
-        </Card>
-        <Card className="p-5">
-          <h3 className="font-bold">AI가 짚은 문제 종류</h3>
-          <p className="mt-0.5 mb-3 text-xs text-ink-3">&lsquo;문제 위치만&rsquo; 도움 기준 · 막대 = 학생 수 · 옆 숫자 = 항목 수</p>
+          <h3 className="font-bold">다시 볼 곳 유형</h3>
+          <p className="mt-0.5 mb-3 text-xs text-ink-3">
+            제출 후 피드백 초안(보내기 전 포함)
+            {s.aiDuringWriting ? " + 쓰는 중 '문제 위치만' 도움" : ""} 기준 · 막대 = 학생 수 · 옆 숫자 = 항목 수 · 초안 {s.feedback.drafted}명
+          </p>
           {s.feedbackTypes.length ? (
             <BarList
               table={table}
@@ -142,17 +170,34 @@ export function SummaryView({ taskId, teacherKey }: { taskId: string; teacherKey
               colLabel="학생"
               unit="명"
               max={s.studentCount}
-              rows={[...s.feedbackTypes].sort((a, b) => b.students - a.students).map((f) => ({ label: FEEDBACK_TYPE_LABEL[f.type], value: f.students, note: `${f.items}개` }))}
+              rows={[...s.feedbackTypes]
+                .sort((a, b) => b.students - a.students)
+                .map((f) => ({
+                  label: FEEDBACK_TYPE_LABEL[f.type],
+                  value: f.students,
+                  note: `${f.items}개`,
+                }))}
             />
           ) : (
-            <p className="text-sm text-ink-2">문제 위치 도움을 쓴 기록이 없습니다.</p>
+            <p className="text-sm text-ink-2">아직 피드백 초안이 없습니다. 학생 리포트의 &lsquo;제출 후 피드백&rsquo;에서 만듭니다.</p>
           )}
         </Card>
-        <Card className="p-5">
-          <h3 className="font-bold">피드백을 받은 뒤 학생이 한 일</h3>
-          <p className="mt-0.5 mb-3 text-xs text-ink-3">AI가 가리킨 문장이 최종 글에서 어떻게 되었는지 · 전체 {fuTotal}개</p>
-          <BarList table={table} caption="피드백 후속 행동" colLabel="항목" unit="개" rows={fuKeys.map((k) => ({ label: FOLLOWUP_LABEL[k], value: s.followUps[k] ?? 0 }))} />
-        </Card>
+        {s.aiDuringWriting && (
+          <Card className="p-5">
+            <h3 className="font-bold">피드백을 받은 뒤 학생이 한 일</h3>
+            <p className="mt-0.5 mb-3 text-xs text-ink-3">AI가 가리킨 문장이 최종 글에서 어떻게 되었는지 · 전체 {fuTotal}개</p>
+            <BarList
+              table={table}
+              caption="피드백 후속 행동"
+              colLabel="항목"
+              unit="개"
+              rows={fuKeys.map((k) => ({
+                label: FOLLOWUP_LABEL[k],
+                value: s.followUps[k] ?? 0,
+              }))}
+            />
+          </Card>
+        )}
         <Card className="p-5">
           <h3 className="font-bold">확인할 지점이 있는 학생</h3>
           <p className="mt-0.5 mb-3 text-xs text-ink-3">판정이 아닙니다. 아래 기준을 넘은 곳만 표시합니다.</p>
@@ -227,7 +272,10 @@ export function SummaryView({ taskId, teacherKey }: { taskId: string; teacherKey
                             key={l}
                             title={`${r.name} · ${LEVEL_NAME[Number(l) as 1 | 2 | 3]}: ${r.counts[l]}명`}
                             className={cx("flex items-center justify-center text-[11px] font-semibold", l === "1" ? "text-ink" : "text-white")}
-                            style={{ width: `${(r.counts[l] / Math.max(1, tot)) * 100}%`, background: RUBRIC_SHADES[l] }}
+                            style={{
+                              width: `${(r.counts[l] / Math.max(1, tot)) * 100}%`,
+                              background: RUBRIC_SHADES[l],
+                            }}
                           >
                             {r.counts[l]}
                           </span>

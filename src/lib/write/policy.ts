@@ -8,7 +8,7 @@ export const STAGE_HELP: Record<Stage, string> = {
   1: "무엇을 쓸지 메모합니다. 한국어로 적어도 됩니다.",
   2: "영어로 처음부터 끝까지 써 봅니다. 완벽하지 않아도 됩니다.",
   3: "초안을 다시 읽고 고칩니다.",
-  4: "체크리스트와 AI 활용 내역을 확인하고 제출합니다.",
+  4: "체크리스트를 확인하고 제출합니다.",
 };
 
 export const MODE_LABEL: Record<AiMode, string> = {
@@ -70,7 +70,26 @@ export const MAX_SNAPSHOTS_PER_STUDENT = 600;
 export const MAX_TEXT_CHARS = 4_000;
 export const MAX_AI_REQUESTS_PER_STAGE = 5;
 
-export const DEFAULT_POLICY: AiPolicy = {
+/** 기본: 쓰는 동안 AI 없음. 수행평가는 학생 혼자 쓰고, AI는 제출 뒤 교사 쪽(피드백 초안·구술 질문)에서만 쓴다 (D-23) */
+export const NO_AI_POLICY: AiPolicy = {
+  stages: {
+    "1": { modes: [], maxRequests: 0 },
+    "2": { modes: [], maxRequests: 0 },
+    "3": { modes: [], maxRequests: 0 },
+  },
+  paste: "block",
+};
+/** 선택: 사전처럼 쓰는 '단어 찾기'만 허용 (종이 사전을 허용하는 평가와 같은 수준) */
+export const DICTIONARY_POLICY: AiPolicy = {
+  stages: {
+    "1": { modes: [], maxRequests: 0 },
+    "2": { modes: ["words"], maxRequests: 3 },
+    "3": { modes: ["words"], maxRequests: 2 },
+  },
+  paste: "block",
+};
+/** 선택: 연습·형성평가용. 단계별 도움을 허용 (대신 써 주기는 여전히 없음) */
+export const GUIDED_AI_POLICY: AiPolicy = {
   stages: {
     "1": { modes: ["ask", "words"], maxRequests: 3 },
     "2": { modes: ["words"], maxRequests: 3 },
@@ -78,6 +97,31 @@ export const DEFAULT_POLICY: AiPolicy = {
   },
   paste: "block",
 };
+export const DEFAULT_POLICY: AiPolicy = NO_AI_POLICY;
+
+export const POLICY_PRESETS: { id: "no_ai" | "dictionary" | "guided"; label: string; help: string; policy: AiPolicy }[] = [
+  {
+    id: "no_ai",
+    label: "AI 없이 (기본)",
+    help: "수행평가 권장. 쓰는 동안 AI를 쓸 수 없고, 제출 뒤 피드백 초안·구술 질문에만 AI를 씁니다.",
+    policy: NO_AI_POLICY,
+  },
+  {
+    id: "dictionary",
+    label: "사전처럼 단어 찾기만",
+    help: "종이 사전을 허용하는 평가와 같은 수준. 한국어 뜻 → 영어 단어 후보만, 예문은 없습니다.",
+    policy: DICTIONARY_POLICY,
+  },
+  {
+    id: "guided",
+    label: "단계별 도움 (연습용)",
+    help: "형성평가·연습 쓰기용. 질문·단어·문제 위치까지. 성적에 들어가는 평가에는 권하지 않습니다.",
+    policy: GUIDED_AI_POLICY,
+  },
+];
+
+/** 쓰는 동안 AI 도움을 하나라도 허용하는지 */
+export const allowsAiDuringWriting = (p: AiPolicy) => (["1", "2", "3"] as const).some((k) => p.stages[k].modes.length > 0 && p.stages[k].maxRequests > 0);
 
 export const L2_NOTE = "영어로 쓸 때는 멈추고, 지우고, 다시 쓰는 일이 많습니다. 느리거나 멈춘 시간은 문제가 아닙니다.";
 export const NOT_A_DETECTOR = "이 도구는 AI 사용 여부를 판정하지 않습니다. '확인할 지점'은 학생과 대화로 확인할 곳입니다.";

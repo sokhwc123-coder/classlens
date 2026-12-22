@@ -8,8 +8,17 @@ import { countWords } from "@/lib/write/text";
 import type { Snapshot, TrailEvent } from "@/lib/write/types";
 
 const tpl = getTemplate("email-principal")!;
-const cls = buildDemoClass();
-const input = (s: DemoStudent) => ({ snapshots: s.snapshots, events: s.events, draftText: s.draftText, finalText: s.finalText, submittedAtMs: s.submittedAtMs });
+/** AI 도움을 일부 허용한 반 (선택 데모). AI 관련 검사는 이 반으로 */
+const cls = buildDemoClass(undefined, { aiDuringWriting: true });
+/** 기본 데모 반: 쓰는 동안 AI 없음 */
+const noAi = buildDemoClass();
+const input = (s: DemoStudent) => ({
+  snapshots: s.snapshots,
+  events: s.events,
+  draftText: s.draftText,
+  finalText: s.finalText,
+  submittedAtMs: s.submittedAtMs,
+});
 const cps = (s: DemoStudent) => findCheckpoints({ ...input(s), policy: tpl.policy });
 const fus = (s: DemoStudent) => aiFollowUps(s.events, s.finalText, { snapshots: s.snapshots, draftText: s.draftText });
 const byProfile = (p: DemoStudent["profile"]) => cls.filter((s) => s.profile === p);
@@ -40,7 +49,8 @@ describe("buildDemoClass", () => {
     expect(count("final_unlike_draft")).toBe(1);
   });
   it("is deterministic", () => {
-    expect(JSON.stringify(buildDemoClass())).toBe(JSON.stringify(cls));
+    expect(JSON.stringify(buildDemoClass(undefined, { aiDuringWriting: true }))).toBe(JSON.stringify(cls));
+    expect(JSON.stringify(buildDemoClass())).toBe(JSON.stringify(noAi));
   });
   it("rejects templates without demo content", () => {
     expect(() => buildDemoClass("opinion-seats")).toThrow();
@@ -139,7 +149,10 @@ describe("buildDemoClass", () => {
       expect(f.some((x) => x.followUp === "changed_own_way" || x.followUp === "removed")).toBe(false);
     }
     for (const s of byProfile("own_way")) {
-      expect(fus(s).some((x) => x.followUp === "changed_own_way"), s.nickname).toBe(true);
+      expect(
+        fus(s).some((x) => x.followUp === "changed_own_way"),
+        s.nickname,
+      ).toBe(true);
     }
     const all = cls.flatMap(fus).map((x) => x.followUp);
     expect(all).toContain("unchanged");
@@ -151,5 +164,45 @@ describe("buildDemoClass", () => {
     expect(Math.min(...finals)).toBeGreaterThanOrEqual(70);
     expect(Math.max(...finals)).toBeLessThanOrEqual(120);
     expect(new Set(finals).size).toBeGreaterThan(10);
+  });
+});
+
+describe("buildDemoClass (기본: AI 없이 쓴 반)", () => {
+  it("has no AI events at all, and the same profile mix and checkpoints", () => {
+    expect(noAi).toHaveLength(24);
+    for (const s of noAi)
+      expect(
+        s.events.some((e) => e.data.kind === "ai"),
+        s.nickname,
+      ).toBe(false);
+    for (const s of noAi.filter((x) => ["steady", "applies_hints", "own_way"].includes(x.profile))) expect(cps(s), s.nickname).toEqual([]);
+    for (const s of noAi.filter((x) => x.profile === "burst_after_away")) expect(cps(s).map((c) => c.kind)).toEqual(["burst_after_away"]);
+  });
+  it("reflections never mention AI help", () => {
+    for (const s of noAi) expect(s.reflection, s.nickname).not.toMatch(/AI|힌트|단어 찾기|도우미/);
+  });
+  it("every submitted student has a precomputed, unreleased feedback draft quoting the final text, passing the guards", () => {
+    const submitted = noAi.filter((s) => s.submitted);
+    expect(submitted.length).toBe(23);
+    let items = 0;
+    for (const s of submitted) {
+      const fb = s.review?.feedback;
+      expect(fb, s.nickname).toBeTruthy();
+      expect(fb!.source).toBe("precomputed");
+      expect(fb!.releasedAt).toBeNull();
+      expect(fb!.strength).toMatch(/[가-힣]/);
+      for (const it of fb!.items) expect(s.finalText.includes(it.quote), `${s.nickname}: ${it.quote}`).toBe(true);
+      const g = guardCoach({ mode: "locate", items: fb!.items, strength: fb!.strength }, { studentText: s.finalText, prompt: tpl.prompt });
+      expect(g.removed, s.nickname).toBe(0);
+      items += fb!.items.length;
+    }
+    expect(items).toBeGreaterThanOrEqual(30);
+    expect(noAi.find((s) => !s.submitted)?.review?.feedback ?? null).toBeNull();
+  });
+  it("without AI, students keep the issues they did not notice (fewer edits than the AI class)", () => {
+    const kept = (c: DemoStudent[]) => c.filter((s) => s.finalText.includes("Many students uses") || s.finalText.includes("a idea")).length;
+    expect(kept(noAi)).toBeGreaterThan(kept(cls));
+    const fbCount = noAi.reduce((n, s) => n + (s.review?.feedback?.items.length ?? 0), 0);
+    expect(fbCount).toBeGreaterThan(0);
   });
 });

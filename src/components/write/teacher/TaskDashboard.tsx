@@ -92,7 +92,9 @@ export function TaskDashboard({ taskId, teacherKey }: { taskId: string; teacherK
       <TeacherBar active={task.isDemo ? "demo" : "teacher"} />
       {task.isDemo && (
         <div className="bg-demo text-white" role="status" data-testid="demo-banner">
-          <div className="mx-auto max-w-7xl px-4 py-1.5 text-[13px] font-semibold sm:px-6">가상 학급({students.length}명) · 지어낸 데이터입니다. 실제 학생 기록이 아닙니다.</div>
+          <div className="mx-auto max-w-7xl px-4 py-1.5 text-[13px] font-semibold sm:px-6">
+            가상 학급({students.length}명) · 지어낸 데이터입니다. 실제 학생 기록이 아닙니다.
+          </div>
         </div>
       )}
       <header className="border-b border-line bg-white">
@@ -160,7 +162,8 @@ export function TaskDashboard({ taskId, teacherKey }: { taskId: string; teacherK
                 variant="danger"
                 disabled={busy}
                 onClick={() => {
-                  if (confirm(`쓰기를 마감합니다. 아직 제출하지 않은 학생 ${students.length - submitted}명은 지금까지 쓴 글로 끝납니다. 마감할까요?`)) void patch({ status: "closed" });
+                  if (confirm(`쓰기를 마감합니다. 아직 제출하지 않은 학생 ${students.length - submitted}명은 지금까지 쓴 글로 끝납니다. 마감할까요?`))
+                    void patch({ status: "closed" });
                 }}
               >
                 마감
@@ -185,7 +188,8 @@ export function TaskDashboard({ taskId, teacherKey }: { taskId: string; teacherK
         {task.isDemo && <DemoTour task={task} students={students} onSummary={() => setTab("summary")} />}
         {!state.aiAvailable && !task.isDemo && (
           <Notice tone="info" className="mb-4">
-            서버에 AI가 연결되어 있지 않습니다. 학생 AI 도움은 꺼지고, 과정 기록·재생·확인 지점·채점·규칙 기반 구술 질문은 그대로 쓸 수 있습니다.
+            서버에 AI가 연결되어 있지 않습니다. AI 기능(쓰는 중 도움·제출 후 피드백 초안)은 꺼지고, 과정 기록·재생·확인 지점·채점·규칙 기반 구술 질문은 그대로
+            쓸 수 있습니다.
           </Notice>
         )}
 
@@ -201,7 +205,10 @@ export function TaskDashboard({ taskId, teacherKey }: { taskId: string; teacherK
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={cx("-mb-px border-b-[3px] px-4 py-2.5 text-[15px] font-semibold", tab === k ? "border-night text-ink" : "border-transparent text-ink-3 hover:text-ink")}
+              className={cx(
+                "-mb-px border-b-[3px] px-4 py-2.5 text-[15px] font-semibold",
+                tab === k ? "border-night text-ink" : "border-transparent text-ink-3 hover:text-ink",
+              )}
             >
               {label}
             </button>
@@ -265,9 +272,25 @@ function DemoTour({ task, students, onSummary }: { task: TaskDTO; students: Stud
         </button>
       </div>
       <ol className="mt-3 grid gap-2 md:grid-cols-4">
-        <TourStep n="1" title="학생 한 명의 과정 재생" sub={calm ? `${calm.nickname}: 쓰고 고친 과정을 타임랩스로` : "학생이 없습니다"} href={href(calm)} />
-        <TourStep n="2" title="확인 지점이 있는 학생" sub={flagged ? `${flagged.nickname}: 판정 대신 대화로 확인할 곳` : "해당 학생 없음"} href={href(flagged)} />
-        <TourStep n="3" title="직접 학생으로 써 보기" sub="새 탭에서 2분만 써 보고, 이 표에 내 줄이 생기는지 보세요" href={`/write/join?code=${task.joinCode}`} external />
+        <TourStep
+          n="1"
+          title="학생 한 명의 과정 재생"
+          sub={calm ? `${calm.nickname}: 쓰고 고친 과정 재생 → 피드백 초안 확인·보내기` : "학생이 없습니다"}
+          href={href(calm)}
+        />
+        <TourStep
+          n="2"
+          title="확인 지점이 있는 학생"
+          sub={flagged ? `${flagged.nickname}: 판정 대신 대화로 확인할 곳` : "해당 학생 없음"}
+          href={href(flagged)}
+        />
+        <TourStep
+          n="3"
+          title="직접 학생으로 써 보기"
+          sub="새 탭에서 2분만 써 보고, 이 표에 내 줄이 생기는지 보세요"
+          href={`/write/join?code=${task.joinCode}`}
+          external
+        />
         <li>
           <button onClick={onSummary} className="flex h-full w-full flex-col rounded-sm border border-line-2 bg-surface p-3 text-left hover:border-ink/50">
             <span className="text-sm font-semibold">
@@ -307,4 +330,3 @@ function TourStep({ n, title, sub, href, external }: { n: string; title: string;
     </li>
   );
 }
-

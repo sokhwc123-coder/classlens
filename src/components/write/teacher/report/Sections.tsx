@@ -2,7 +2,16 @@
 import type { ReactNode } from "react";
 import { Button, cx } from "@/components/ui";
 import { durKo, mmss, sentenceCompare } from "@/lib/write/clientTeacher";
-import { CHECKPOINT_HELP, CHECKPOINT_LABEL, FEEDBACK_TYPE_LABEL, FOLLOWUP_LABEL, L2_NOTE, MODE_LABEL, STAGE_LABEL } from "@/lib/write/policy";
+import {
+  allowsAiDuringWriting,
+  CHECKPOINT_HELP,
+  CHECKPOINT_LABEL,
+  FEEDBACK_TYPE_LABEL,
+  FOLLOWUP_LABEL,
+  L2_NOTE,
+  MODE_LABEL,
+  STAGE_LABEL,
+} from "@/lib/write/policy";
 import type { AiExchange, AiFollowUp, Checkpoint, ProcessMetrics, StudentReport, TrailEvent } from "@/lib/write/types";
 import { SourceTag } from "../common";
 import { THRESHOLD_TEXT } from "../SummaryView";
@@ -20,7 +29,11 @@ export function MetricCards({ m, policyPaste }: { m: ProcessMetrics; policyPaste
           value={policyPaste === "block" ? `시도 ${m.pasteBlockedCount}회` : `${m.pasteCount}회`}
           sub={policyPaste === "block" ? "막힘 설정 · 시도만 기록" : `허용 설정${m.pasteBlockedCount ? ` · 막힌 시도 ${m.pasteBlockedCount}` : ""}`}
         />
-        <Metric label="AI 요청" value={`${m.aiCount}회`} sub={(["1", "2", "3"] as const).map((k) => `${STAGE_LABEL[Number(k) as 1 | 2 | 3]} ${m.aiByStage[k] ?? 0}`).join(" · ")} />
+        <Metric
+          label="AI 요청"
+          value={`${m.aiCount}회`}
+          sub={(["1", "2", "3"] as const).map((k) => `${STAGE_LABEL[Number(k) as 1 | 2 | 3]} ${m.aiByStage[k] ?? 0}`).join(" · ")}
+        />
         <Metric label="지운 글자" value={`${m.deletedChars.toLocaleString()}자`} sub="고쳐 쓴 정도" />
         <Metric
           label="초안 → 최종"
@@ -29,7 +42,8 @@ export function MetricCards({ m, policyPaste }: { m: ProcessMetrics; policyPaste
         />
       </dl>
       <p className="mt-2 text-[13px] text-ink-3">
-        한 번에 가장 많이 늘어난 양: {m.maxJumpWords}단어{m.maxJumpAtMs !== null ? ` (${mmss(m.maxJumpAtMs)})` : ""}. {L2_NOTE}
+        한 번에 가장 많이 늘어난 양: {m.maxJumpWords}단어
+        {m.maxJumpAtMs !== null ? ` (${mmss(m.maxJumpAtMs)})` : ""}. {L2_NOTE}
       </p>
     </div>
   );
@@ -114,14 +128,19 @@ export function AiLog({ report, onPrint }: { report: StudentReport; onPrint: () 
     <div data-testid="ai-log">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <p className="max-w-2xl text-[13px] leading-relaxed text-ink-2">
-          학생이 AI에 묻고 받은 내용과, 그 뒤 해당 문장을 어떻게 했는지 자동으로 정리했습니다. 수행평가 AI 활용 관리 방안의 &lsquo;출처·사용 과정 명기&rsquo; 기록으로 쓸 수 있습니다.
+          학생이 AI에 묻고 받은 내용과, 그 뒤 해당 문장을 어떻게 했는지 자동으로 정리했습니다. 수행평가 AI 활용 관리 방안의 &lsquo;출처·사용 과정 명기&rsquo;
+          기록으로 쓸 수 있습니다.
         </p>
         <Button size="sm" variant="secondary" onClick={onPrint} className="no-print">
           인쇄 / PDF로 저장
         </Button>
       </div>
       {ai.length === 0 ? (
-        <p className="rounded-sm border border-line px-3 py-3 text-sm text-ink-2">AI 도움을 쓰지 않았습니다.</p>
+        <p className="rounded-sm border border-line px-3 py-3 text-sm text-ink-2">
+          {allowsAiDuringWriting(report.task.policy)
+            ? "AI 도움을 쓰지 않았습니다."
+            : "이 평가는 쓰는 동안 AI를 쓸 수 없게 설정했습니다 (AI 없이). 붙여넣기·화면 이탈 기록은 '과정 지표'와 '확인할 지점'에 있습니다."}
+        </p>
       ) : (
         <ol className="space-y-3">
           {ai.map((e, i) => (
@@ -183,7 +202,8 @@ function AiItem({ n, e, exchange, followUps }: { n: number; e: TrailEvent; excha
                   <li key={i} className="border-l-2 border-line-2 pl-2">
                     <p>
                       <span className="mr-1 text-xs font-semibold text-ink-3">[{FEEDBACK_TYPE_LABEL[it.type]}]</span>
-                      &ldquo;<span className="bg-partial/20">{it.quote}</span>&rdquo;
+                      &ldquo;<span className="bg-partial/20">{it.quote}</span>
+                      &rdquo;
                     </p>
                     <p className="text-ink-2">힌트: {it.hint}</p>
                     {fu && (

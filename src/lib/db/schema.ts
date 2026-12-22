@@ -178,6 +178,9 @@ CREATE TABLE IF NOT EXISTS wt_reviews (
   updated_at TIMESTAMPTZ
 );
 
+-- 제출 후 피드백 (2026-12-22 추가: 이미 있는 DB 에도 안전하게)
+ALTER TABLE wt_reviews ADD COLUMN IF NOT EXISTS feedback JSONB;
+
 CREATE INDEX IF NOT EXISTS idx_wt_tasks_activity ON wt_tasks(last_activity_at);
 CREATE INDEX IF NOT EXISTS idx_wt_students_task ON wt_students(task_id);
 CREATE INDEX IF NOT EXISTS idx_wt_docs_task ON wt_docs(task_id);

@@ -6,7 +6,22 @@
 import { HttpError } from "@/lib/http";
 import { MAX_SNAPSHOTS_PER_STUDENT } from "@/lib/write/policy";
 import { countWords } from "@/lib/write/text";
-import type { AiExchange, AiPolicy, EventData, Review, RubricCriterion, Snapshot, Source, Stage, SyncInput, TaskDTO, TaskStatus, TrailEvent, VivaQuestion } from "@/lib/write/types";
+import type {
+  AiExchange,
+  AiPolicy,
+  EventData,
+  Review,
+  RubricCriterion,
+  Snapshot,
+  Source,
+  Stage,
+  SubmissionFeedback,
+  SyncInput,
+  TaskDTO,
+  TaskStatus,
+  TrailEvent,
+  VivaQuestion,
+} from "@/lib/write/types";
 import { isUuid, newId, newJoinCode, newSecret, nicknameKey } from "./security";
 
 export const CLIENT_T_TOLERANCE_MS = 10_000;
@@ -140,7 +155,14 @@ export interface StudentRecord {
   isSimulated: boolean;
   createdAt: string;
 }
-const toStudent = (r: StudentRow): StudentRecord => ({ id: r.id, taskId: r.taskId, nickname: r.nickname, consented: Boolean(r.consentedAt), isSimulated: r.isSimulated, createdAt: r.createdAt });
+const toStudent = (r: StudentRow): StudentRecord => ({
+  id: r.id,
+  taskId: r.taskId,
+  nickname: r.nickname,
+  consented: Boolean(r.consentedAt),
+  isSimulated: r.isSimulated,
+  createdAt: r.createdAt,
+});
 
 export interface DocRecord {
   stage: Stage;
@@ -153,13 +175,28 @@ export interface DocRecord {
 }
 function toDoc(r: DocRow | undefined): DocRecord {
   if (!r) return { stage: 1, planText: "", draftText: "", finalText: "", reflection: "", submittedAt: null, updatedAt: null };
-  return { stage: r.stage, planText: r.planText, draftText: r.draftText, finalText: r.finalText, reflection: r.reflection, submittedAt: r.submittedAt, updatedAt: r.updatedAt };
+  return {
+    stage: r.stage,
+    planText: r.planText,
+    draftText: r.draftText,
+    finalText: r.finalText,
+    reflection: r.reflection,
+    submittedAt: r.submittedAt,
+    updatedAt: r.updatedAt,
+  };
 }
 const toEvent = (r: EventRow): TrailEvent => ({ tMs: r.tMs, stage: r.stage, data: structuredClone({ ...r.data, kind: r.kind }) as unknown as EventData });
 const toSnapshot = (r: SnapRow): Snapshot => ({ tMs: r.tMs, stage: r.stage, text: r.text });
 function toReview(r: ReviewRow | undefined): Review {
-  if (!r) return { viva: null, vivaSource: null, rubricScores: {}, teacherNote: "", updatedAt: null };
-  return structuredClone({ viva: r.viva, vivaSource: r.vivaSource, rubricScores: r.rubricScores, teacherNote: r.teacherNote, updatedAt: r.updatedAt });
+  if (!r) return { viva: null, vivaSource: null, rubricScores: {}, teacherNote: "", feedback: null, updatedAt: null };
+  return structuredClone({
+    viva: r.viva,
+    vivaSource: r.vivaSource,
+    rubricScores: r.rubricScores,
+    teacherNote: r.teacherNote,
+    feedback: r.feedback ?? null,
+    updatedAt: r.updatedAt,
+  });
 }
 const byT = <T extends { tMs: number; id: number }>(a: T, b: T) => a.tMs - b.tMs || a.id - b.id;
 
@@ -282,7 +319,8 @@ export async function joinTask(code: string, nickname: string) {
   const mine = db.students.filter((s) => s.taskId === task.id);
   if (mine.length >= MAX_STUDENTS_PER_TASK) throw new HttpError(403, `참여 인원(최대 ${MAX_STUDENTS_PER_TASK}명)이 가득 찼습니다.`, "full");
   const key = nicknameKey(nickname);
-  if (mine.some((s) => s.nicknameKey === key)) throw new HttpError(409, "같은 이름(별명)이 이미 참여 중입니다. 번호를 붙이는 등 다른 이름을 입력해 주세요.", "nickname_taken");
+  if (mine.some((s) => s.nicknameKey === key))
+    throw new HttpError(409, "같은 이름(별명)이 이미 참여 중입니다. 번호를 붙이는 등 다른 이름을 입력해 주세요.", "nickname_taken");
   const token = newSecret();
   const id = newId();
   db.students.push({ id, taskId: task.id, nickname, nicknameKey: key, token, consentedAt: null, isSimulated: false, createdAt: nowIso() });
@@ -302,10 +340,16 @@ export async function getDoc(studentId: string): Promise<DocRecord> {
 }
 
 export async function getEvents(studentId: string, taskId: string): Promise<TrailEvent[]> {
-  return db.events.filter((e) => e.studentId === studentId && e.taskId === taskId).sort(byT).map(toEvent);
+  return db.events
+    .filter((e) => e.studentId === studentId && e.taskId === taskId)
+    .sort(byT)
+    .map(toEvent);
 }
 export async function getSnapshots(studentId: string, taskId: string): Promise<Snapshot[]> {
-  return db.snaps.filter((e) => e.studentId === studentId && e.taskId === taskId).sort(byT).map(toSnapshot);
+  return db.snaps
+    .filter((e) => e.studentId === studentId && e.taskId === taskId)
+    .sort(byT)
+    .map(toSnapshot);
 }
 export async function countAiByStage(studentId: string): Promise<Record<"1" | "2" | "3", number>> {
   const out = { "1": 0, "2": 0, "3": 0 };
@@ -383,7 +427,14 @@ export async function sync(task: TaskDTO, student: StudentRecord, input: SyncInp
     const last = mine[mine.length - 1];
     if (!last || last.text !== input.snapshot.text || last.stage !== to) {
       if (mine.length >= MAX_SNAPSHOTS_PER_STUDENT) thinSnapshots(student.id);
-      db.snaps.push({ id: nextId(), studentId: student.id, taskId: task.id, stage: to, tMs: clampClientT(input.snapshot.tMs, serverT), text: input.snapshot.text });
+      db.snaps.push({
+        id: nextId(),
+        studentId: student.id,
+        taskId: task.id,
+        stage: to,
+        tMs: clampClientT(input.snapshot.tMs, serverT),
+        text: input.snapshot.text,
+      });
       snapshotStored = true;
     }
   }
@@ -481,7 +532,13 @@ export async function getReviews(taskId: string): Promise<Map<string, Review>> {
 export async function saveReview(
   taskId: string,
   studentId: string,
-  patch: { viva?: VivaQuestion[] | null; vivaSource?: Source | null; rubricScores?: Record<string, 1 | 2 | 3>; teacherNote?: string },
+  patch: {
+    viva?: VivaQuestion[] | null;
+    vivaSource?: Source | null;
+    rubricScores?: Record<string, 1 | 2 | 3>;
+    teacherNote?: string;
+    feedback?: SubmissionFeedback | null;
+  },
 ): Promise<Review> {
   const cur = await getReview(taskId, studentId);
   const next: ReviewRow = {
@@ -491,6 +548,7 @@ export async function saveReview(
     vivaSource: patch.vivaSource !== undefined ? patch.vivaSource : patch.viva === null ? null : cur.vivaSource,
     rubricScores: structuredClone(patch.rubricScores ?? cur.rubricScores),
     teacherNote: patch.teacherNote ?? cur.teacherNote,
+    feedback: patch.feedback !== undefined ? structuredClone(patch.feedback) : cur.feedback,
     updatedAt: nowIso(),
   };
   db.reviews = db.reviews.filter((r) => !(r.studentId === studentId && r.taskId === taskId));
@@ -525,10 +583,30 @@ export async function insertSimulatedStudents(task: TaskDTO, sims: SimStudent[],
     const lastT = Math.max(0, ...s.snapshots.map((x) => clampT(x.tMs)), ...s.events.map((e) => clampT(e.tMs)));
     const submittedAt = s.submitted ? new Date(openedAt + clampT(s.submittedAtMs ?? lastT)).toISOString() : null;
     const created = new Date(openedAt).toISOString();
-    db.students.push({ id, taskId: task.id, nickname: s.nickname, nicknameKey: nicknameKey(s.nickname), token: newSecret(), consentedAt: created, isSimulated: true, createdAt: created });
+    db.students.push({
+      id,
+      taskId: task.id,
+      nickname: s.nickname,
+      nicknameKey: nicknameKey(s.nickname),
+      token: newSecret(),
+      consentedAt: created,
+      isSimulated: true,
+      createdAt: created,
+    });
     const stage = (s.submitted ? 4 : Math.max(1, ...s.snapshots.map((x) => x.stage))) as Stage;
-    db.docs.push({ studentId: id, taskId: task.id, stage, planText: s.planText, draftText: s.draftText, finalText: s.finalText, reflection: s.reflection, submittedAt, updatedAt: new Date(openedAt + lastT).toISOString() });
-    for (const x of s.snapshots.slice(-MAX_SNAPSHOTS_PER_STUDENT)) db.snaps.push({ id: nextId(), studentId: id, taskId: task.id, stage: x.stage, tMs: clampT(x.tMs), text: x.text });
+    db.docs.push({
+      studentId: id,
+      taskId: task.id,
+      stage,
+      planText: s.planText,
+      draftText: s.draftText,
+      finalText: s.finalText,
+      reflection: s.reflection,
+      submittedAt,
+      updatedAt: new Date(openedAt + lastT).toISOString(),
+    });
+    for (const x of s.snapshots.slice(-MAX_SNAPSHOTS_PER_STUDENT))
+      db.snaps.push({ id: nextId(), studentId: id, taskId: task.id, stage: x.stage, tMs: clampT(x.tMs), text: x.text });
     for (const e of s.events) {
       const { kind, ...rest } = e.data as EventData & Record<string, unknown>;
       let data: Record<string, unknown> = rest;
@@ -537,7 +615,16 @@ export async function insertSimulatedStudents(task: TaskDTO, sims: SimStudent[],
     }
     if (s.review) {
       const r = s.review;
-      db.reviews.push({ studentId: id, taskId: task.id, viva: r.viva ? structuredClone(r.viva) : null, vivaSource: r.viva ? "precomputed" : null, rubricScores: structuredClone(r.rubricScores ?? {}), teacherNote: r.teacherNote ?? "", updatedAt: nowIso() });
+      db.reviews.push({
+        studentId: id,
+        taskId: task.id,
+        viva: r.viva ? structuredClone(r.viva) : null,
+        vivaSource: r.viva ? "precomputed" : null,
+        rubricScores: structuredClone(r.rubricScores ?? {}),
+        teacherNote: r.teacherNote ?? "",
+        feedback: r.feedback ? structuredClone({ ...r.feedback, source: "precomputed" as const }) : null,
+        updatedAt: nowIso(),
+      });
     }
   }
   save();

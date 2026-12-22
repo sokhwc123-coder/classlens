@@ -35,7 +35,10 @@ const stagePolicyInput = z.object({
 
 export const policyInput = z.object(
   {
-    stages: z.object({ "1": stagePolicyInput, "2": stagePolicyInput, "3": stagePolicyInput }, { message: "단계별 AI 설정(구상·초안·고쳐쓰기)이 모두 필요합니다." }),
+    stages: z.object(
+      { "1": stagePolicyInput, "2": stagePolicyInput, "3": stagePolicyInput },
+      { message: "단계별 AI 설정(구상·초안·고쳐쓰기)이 모두 필요합니다." },
+    ),
     paste: z.enum(["block", "allow"], { message: "붙여넣기 설정은 '막기' 또는 '허용하고 기록' 중 하나입니다." }),
   },
   { message: "AI 사용 규칙을 입력해 주세요." },
@@ -105,9 +108,14 @@ export const writeJoinInput = z.object({
   nickname: required(20, "이름(별명)"),
 });
 
-const text = (label: string) => z.string({ message: `${label} 형식이 올바르지 않습니다.` }).max(MAX_TEXT_CHARS, `${label}은(는) ${MAX_TEXT_CHARS}자까지 쓸 수 있습니다.`);
+const text = (label: string) =>
+  z.string({ message: `${label} 형식이 올바르지 않습니다.` }).max(MAX_TEXT_CHARS, `${label}은(는) ${MAX_TEXT_CHARS}자까지 쓸 수 있습니다.`);
 const nonNegInt = (label: string, max: number) =>
-  z.number({ message: `${label} 값이 올바르지 않습니다.` }).int(`${label} 값이 올바르지 않습니다.`).min(0, `${label} 값이 올바르지 않습니다.`).max(max, `${label} 값이 너무 큽니다.`);
+  z
+    .number({ message: `${label} 값이 올바르지 않습니다.` })
+    .int(`${label} 값이 올바르지 않습니다.`)
+    .min(0, `${label} 값이 올바르지 않습니다.`)
+    .max(max, `${label} 값이 너무 큽니다.`);
 
 const H3 = 3 * 60 * 60 * 1000;
 const syncEventInput = z.object({
@@ -150,7 +158,20 @@ const vivaItemInput = z.object({
   note: trimmed(500, "확인 메모").default(""),
 });
 
+const feedbackItemInput = z.object({
+  quote: z.string().min(1).max(600),
+  type: z.enum(["grammar", "vocabulary", "organization", "content", "mechanics"], { message: "피드백 유형이 올바르지 않습니다." }),
+  hint: trimmed(400, "피드백 힌트"),
+});
+
 export const reviewInput = z.object({
+  /** 제출 후 피드백: 교사가 고친 내용 (null = 초안 삭제) */
+  feedback: z
+    .object({ items: z.array(feedbackItemInput).max(6, "피드백 항목은 최대 6개입니다."), strength: trimmed(300, "잘한 점").default("") })
+    .nullable()
+    .optional(),
+  /** true = 학생에게 보내기, false = 보내기 취소 */
+  feedbackRelease: z.boolean().optional(),
   viva: z.array(vivaItemInput).max(6, "구술 질문은 최대 6개입니다.").nullable().optional(),
   rubricScores: z.record(z.string().max(20), z.union([z.literal(1), z.literal(2), z.literal(3)], { message: "채점 수준은 1, 2, 3 중 하나입니다." })).optional(),
   teacherNote: trimmed(2000, "교사 메모").optional(),

@@ -35,7 +35,13 @@ test("교사: 예시로 과제 만들기 → 공유 → 시작 → 학생 진행
   await expect(tpl).toBeVisible();
   await tpl.click();
   await expect(page.locator("#title")).not.toHaveValue("");
-  // 정책 바꾸기: 고쳐쓰기 단계에 '질문으로만' 추가 + 붙여넣기 허용
+  // 기본은 'AI 없이'. 프리셋을 바꿔 보고, 직접 설정에서 고쳐쓰기 단계에 '질문으로만' 추가 + 붙여넣기 허용
+  await expect(page.getByRole("radio", { name: /AI 없이 \(기본\)/ })).toBeChecked();
+  await expect(page.getByText("AI 도움 없이 혼자 씁니다.").first()).toBeVisible();
+  await expect(page.getByTestId("device-checklist")).toContainText("학교 기기로");
+  await page.getByRole("radio", { name: /사전처럼 단어 찾기만/ }).check();
+  await expect(page.getByText(/'단어 찾기' 도움을 3번까지/)).toBeVisible();
+  await page.getByRole("radio", { name: /직접 설정/ }).check();
   const box = page.getByLabel("고쳐쓰기 단계 질문으로만");
   const before = await box.isChecked();
   await box.click();
@@ -93,6 +99,12 @@ test("교사: 예시로 과제 만들기 → 공유 → 시작 → 학생 진행
   await page.getByTestId("viva-q").first().getByRole("button", { name: "설명함" }).click();
   await expect(page.getByText(/저장됨/).first()).toBeVisible();
 
+  // 제출 후 피드백 초안 (테스트 서버는 mock)
+  const fbp = page.getByTestId("feedback");
+  await fbp.getByRole("button", { name: "피드백 초안 만들기" }).click();
+  await expect(fbp.getByRole("button", { name: /학생에게 보내기/ })).toBeVisible({ timeout: 30_000 });
+  await expect(fbp.getByText("테스트용 (AI 아님)")).toBeVisible();
+
   const rubric = page.getByTestId("rubric");
   const groups = rubric.locator("fieldset");
   const n = await groups.count();
@@ -120,16 +132,29 @@ test("교사: 예시로 과제 만들기 → 공유 → 시작 → 학생 진행
 
 test("가상 학급: 배너 → 24명 → 확인 지점 학생 리포트 → 재생으로 이동", async ({ page }) => {
   await page.goto("/write/demo");
-  await page.getByRole("button", { name: "가상 학급 열기" }).click();
+  await page.getByRole("button", { name: /가상 학급 열기/ }).click();
   await expect(page.getByTestId("demo-banner")).toContainText("가상");
   await expect(page.getByTestId("student-row")).toHaveCount(24, { timeout: 20_000 });
   await page.screenshot({ path: `${SHOTS}/06-demo-dashboard.png`, fullPage: true });
 
-  await page.getByTestId("demo-tour").getByRole("link", { name: /확인 지점이 있는 학생/ }).click();
+  await page
+    .getByTestId("demo-tour")
+    .getByRole("link", { name: /확인 지점이 있는 학생/ })
+    .click();
   await expect(page.getByTestId("checkpoints")).toBeVisible();
   const time = page.getByTestId("replay-time");
   const end = await time.textContent();
   await page.getByTestId("checkpoints").getByRole("button", { name: "재생에서 보기" }).first().click();
   await expect(time).not.toHaveText(end!);
+  // AI 없이 쓴 반: 쓰는 중 AI 없음, 제출 후 피드백 초안(체험용 예시)을 교사가 빼고 보낸다
+  await expect(page.getByTestId("ai-log")).toContainText("AI 없이");
+  const fb = page.getByTestId("feedback");
+  await expect(fb.getByText("체험용 예시")).toBeVisible();
+  const n = await fb.getByTestId("feedback-item").count();
+  expect(n).toBeGreaterThan(0);
+  await fb.getByTestId("feedback-item").first().getByRole("button", { name: "빼기" }).click();
+  await expect(fb.getByTestId("feedback-item")).toHaveCount(n - 1);
+  await fb.getByRole("button", { name: /학생에게 보내기/ }).click();
+  await expect(fb.getByText(/학생에게 보냄/)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/07-demo-report.png`, fullPage: true });
 });

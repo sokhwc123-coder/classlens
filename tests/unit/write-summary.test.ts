@@ -25,15 +25,25 @@ const task: TaskDTO = {
   closedAt: null,
 };
 
-function reports(): StudentReport[] {
-  return buildDemoClass().map((s, i): StudentReport => {
+function reports(aiDuringWriting = true): StudentReport[] {
+  return buildDemoClass(undefined, { aiDuringWriting }).map((s, i): StudentReport => {
     const input = { snapshots: s.snapshots, events: s.events, draftText: s.draftText, finalText: s.finalText, submittedAtMs: s.submittedAtMs };
     const checkpoints = findCheckpoints({ ...input, policy: task.policy });
     return {
       task,
       student: {
-        id: `s${i}`, nickname: s.nickname, isSimulated: true, consented: true, stage: 4, words: 0, lastActiveAt: null,
-        submitted: s.submitted, aiCount: 0, awayCount: 0, pasteCount: 0, checkpointCount: checkpoints.length,
+        id: `s${i}`,
+        nickname: s.nickname,
+        isSimulated: true,
+        consented: true,
+        stage: 4,
+        words: 0,
+        lastActiveAt: null,
+        submitted: s.submitted,
+        aiCount: 0,
+        awayCount: 0,
+        pasteCount: 0,
+        checkpointCount: checkpoints.length,
       },
       planText: s.planText,
       draftText: s.draftText,
@@ -50,6 +60,7 @@ function reports(): StudentReport[] {
         vivaSource: null,
         rubricScores: (i < 2 ? { c1: 3, c2: 2, c3: (i + 1) as 1 | 2 } : {}) as Record<string, 1 | 2 | 3>,
         teacherNote: "",
+        feedback: s.review?.feedback ?? null,
         updatedAt: null,
       },
     };
@@ -90,7 +101,7 @@ describe("buildSummary", () => {
       expect(s).toMatch(/[가-힣]/);
       expect(s).not.toMatch(/AI 추천|AI가 제안|부정행위|의심/);
     }
-    expect(sum.nextSteps[0]).toContain("'문법' 피드백이 가장 많았습니다");
+    expect(sum.nextSteps[0]).toContain("'문법' 쪽에서 다시 볼 곳이 가장 많았습니다");
     expect(sum.nextSteps.some((s) => s.includes("확인할 지점이 있는 학생이 4명"))).toBe(true);
   });
   it("empty class still yields 2 next steps", () => {
@@ -98,5 +109,22 @@ describe("buildSummary", () => {
     expect(e.studentCount).toBe(0);
     expect(e.nextSteps.length).toBe(2);
     expect(e.feedbackTypes).toEqual([]);
+  });
+  it("AI 없이 쓴 반: feedback types come from the post-submission feedback drafts", () => {
+    const t2 = {
+      ...task,
+      policy: {
+        stages: { "1": { modes: [], maxRequests: 0 }, "2": { modes: [], maxRequests: 0 }, "3": { modes: [], maxRequests: 0 } },
+        paste: "block" as const,
+      },
+    };
+    const r2 = reports(false).map((r) => ({ ...r, task: t2 }));
+    const s2 = buildSummary(t2, r2);
+    expect(s2.aiDuringWriting).toBe(false);
+    expect(s2.aiUse.every((a) => a.requests === 0)).toBe(true);
+    expect(s2.feedback).toEqual({ drafted: 23, released: 0 });
+    expect(s2.feedbackTypes.length).toBeGreaterThan(2);
+    expect(s2.nextSteps.length).toBeGreaterThanOrEqual(2);
+    expect(s2.nextSteps[0]).toMatch(/다시 볼 곳이 가장 많았습니다/);
   });
 });

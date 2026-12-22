@@ -10,7 +10,8 @@ import { Loading, NoAccess, SectionTitle, StageBadge, TeacherBar } from "../comm
 import { byNickname } from "../LiveGrid";
 import { indexForTime } from "./markers";
 import { Replay } from "./Replay";
-import { RubricScoring, useReviewSaver, VivaPanel } from "./ReviewPanels";
+import { allowsAiDuringWriting } from "@/lib/write/policy";
+import { FeedbackPanel, RubricScoring, useReviewSaver, VivaPanel } from "./ReviewPanels";
 import { AiLog, Checkpoints, DraftDiff, MetricCards } from "./Sections";
 import { WordChart } from "./WordChart";
 
@@ -50,7 +51,8 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
     return () => window.removeEventListener("afterprint", after);
   }, []);
 
-  if (err instanceof ApiError && (err.status === 403 || err.status === 404) && !report) return <NoAccess title="리포트를 열 수 없습니다">학생 또는 과제가 없거나 관리 권한이 없습니다.</NoAccess>;
+  if (err instanceof ApiError && (err.status === 403 || err.status === 404) && !report)
+    return <NoAccess title="리포트를 열 수 없습니다">학생 또는 과제가 없거나 관리 권한이 없습니다.</NoAccess>;
   if (!report) {
     if (err) return <NoAccess title="리포트를 불러오지 못했습니다">{err.message}</NoAccess>;
     return <Loading />;
@@ -110,7 +112,8 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-9 px-4 py-6 sm:px-6">
         <header className="border-b-2 border-ink pb-4">
           <p className="text-[13px] text-ink-3">
-            {task.title} · {task.gradeLabel} · 과정 리포트{printLog ? " · AI 활용 내역서" : ""}
+            {task.title} · {task.gradeLabel} · 과정 리포트
+            {printLog ? " · AI 활용 내역서" : ""}
           </p>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-[28px] leading-tight font-bold tracking-tight" data-testid="report-name">
             {student.nickname}
@@ -118,7 +121,8 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
             <StageBadge stage={student.stage} submitted={Boolean(report.submittedAt)} />
           </h1>
           <p className="mt-1.5 text-[15px] text-ink-2">
-            {report.submittedAt ? `제출 ${timeKo(report.submittedAt)}` : "아직 제출 전"} · 최종 {countWords(finalText)}단어 (목표 {task.minWords}~{task.maxWords}) · 기록 {snaps.length}개
+            {report.submittedAt ? `제출 ${timeKo(report.submittedAt)}` : "아직 제출 전"} · 최종 {countWords(finalText)}단어 (목표 {task.minWords}~
+            {task.maxWords}) · 기록 {snaps.length}개
             {!report.submittedAt && (
               <button className="no-print ml-2 text-sm font-semibold text-brand hover:underline" onClick={() => void load()}>
                 새로 고침
@@ -128,7 +132,14 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
           <p className="mt-2 border-l-4 border-ink-3 bg-canvas px-3 py-1.5 text-[13px] text-ink-2">{NOT_A_DETECTOR}</p>
         </header>
 
-        <Section id="replay" refEl={replayRef} n="1" title="과정 재생" sub="몇 초마다 저장한 글을 순서대로 봅니다. 새로 쓴 부분은 청록색, 지운 부분은 줄을 그어 보여 줍니다." className={hideInPrint}>
+        <Section
+          id="replay"
+          refEl={replayRef}
+          n="1"
+          title="과정 재생"
+          sub="몇 초마다 저장한 글을 순서대로 봅니다. 새로 쓴 부분은 청록색, 지운 부분은 줄을 그어 보여 줍니다."
+          className={hideInPrint}
+        >
           <Replay snaps={snaps} events={report.events} idx={Math.min(idx, Math.max(0, snaps.length - 1))} setIdx={setIdx} />
         </Section>
 
@@ -152,7 +163,11 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
           <DraftDiff draft={report.draftText} final={report.finalText} />
         </Section>
 
-        <Section n="5" title="AI 활용 내역서" sub="자동 작성 · 학생도 제출 전에 같은 내역을 확인했습니다.">
+        <Section
+          n="5"
+          title={allowsAiDuringWriting(task.policy) ? "AI 활용 내역서" : "AI 사용 · 한 줄 성찰"}
+          sub={allowsAiDuringWriting(task.policy) ? "자동 작성 · 학생도 제출 전에 같은 내역을 확인했습니다." : undefined}
+        >
           <AiLog report={report} onPrint={printAiLog} />
         </Section>
 
@@ -164,7 +179,20 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
           <VivaPanel taskId={taskId} studentId={studentId} teacherKey={teacherKey} review={report.review} finalText={finalText} onReview={setReview} />
         </Section>
 
-        <Section n="8" title="루브릭 채점" sub="선생님만 채점합니다." className={hideInPrint}>
+        <Section n="8" title="제출 후 피드백" sub="AI가 초안을 만들고, 선생님이 확인해 보낸 것만 학생이 봅니다." className={hideInPrint}>
+          <FeedbackPanel
+            key={report.review.feedback ? "fb" : "none"}
+            taskId={taskId}
+            studentId={studentId}
+            teacherKey={teacherKey}
+            review={report.review}
+            finalText={finalText}
+            submitted={Boolean(report.submittedAt)}
+            onReview={setReview}
+          />
+        </Section>
+
+        <Section n="9" title="루브릭 채점" sub="선생님만 채점합니다." className={hideInPrint}>
           <RubricScoring rubric={task.rubric} review={report.review} save={save} onReview={setReview} />
         </Section>
 
@@ -186,13 +214,33 @@ export function StudentReportView({ taskId, studentId, teacherKey }: { taskId: s
             </Link>
           )}
         </div>
-        {printLog && <p className="hidden text-xs text-ink-3 print:block">출력 {new Date().toLocaleString("ko-KR")} · 쓰기 발자국 · 경과 시간은 과제 시작 기준 ({mmss(0)} = 시작)</p>}
+        {printLog && (
+          <p className="hidden text-xs text-ink-3 print:block">
+            출력 {new Date().toLocaleString("ko-KR")} · 쓰기 발자국 · 경과 시간은 과제 시작 기준 ({mmss(0)} = 시작)
+          </p>
+        )}
       </main>
     </div>
   );
 }
 
-function Section({ n, title, sub, children, className, id, refEl }: { n: string; title: string; sub?: ReactNode; children: ReactNode; className?: string; id?: string; refEl?: React.RefObject<HTMLElement | null> }) {
+function Section({
+  n,
+  title,
+  sub,
+  children,
+  className,
+  id,
+  refEl,
+}: {
+  n: string;
+  title: string;
+  sub?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  id?: string;
+  refEl?: React.RefObject<HTMLElement | null>;
+}) {
   return (
     <section id={id} ref={refEl} className={cx("scroll-mt-4 space-y-3", className)} aria-label={title}>
       <SectionTitle n={n} title={title} sub={sub} />
@@ -200,4 +248,3 @@ function Section({ n, title, sub, children, className, id, refEl }: { n: string;
     </section>
   );
 }
-

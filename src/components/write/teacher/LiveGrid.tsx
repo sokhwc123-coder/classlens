@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { cx } from "@/components/ui";
 import { agoKo } from "@/lib/write/clientTeacher";
+import { allowsAiDuringWriting } from "@/lib/write/policy";
 import type { StudentRow, TaskDTO } from "@/lib/write/types";
 import { StageBadge } from "./common";
 
@@ -11,6 +12,8 @@ export function byNickname(a: StudentRow, b: StudentRow) {
 
 /** 학생별 진행 표. 별명 순으로만 정렬한다 (단어 수·점수 순 정렬 없음 — 서열화 금지). */
 export function LiveGrid({ task, students, nowMs }: { task: TaskDTO; students: StudentRow[]; nowMs: number }) {
+  // AI 없이 쓰는 과제에서는 'AI 사용' 열을 숨긴다 (늘 0)
+  const aiCol = allowsAiDuringWriting(task.policy) || students.some((s) => s.aiCount > 0);
   const rows = [...students].sort(byNickname);
   if (!rows.length)
     return (
@@ -31,14 +34,19 @@ export function LiveGrid({ task, students, nowMs }: { task: TaskDTO; students: S
               단계
             </th>
             <th scope="col" className="px-2 py-2 font-semibold">
-              단어 수 <span className="font-normal text-ink-3">({task.minWords}~{task.maxWords})</span>
+              단어 수{" "}
+              <span className="font-normal text-ink-3">
+                ({task.minWords}~{task.maxWords})
+              </span>
             </th>
             <th scope="col" className="px-2 py-2 font-semibold">
               마지막 입력
             </th>
-            <th scope="col" className="px-2 py-2 text-right font-semibold">
-              AI 사용
-            </th>
+            {aiCol && (
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                AI 사용
+              </th>
+            )}
             <th scope="col" className="px-2 py-2 text-right font-semibold">
               이탈
             </th>
@@ -69,7 +77,7 @@ export function LiveGrid({ task, students, nowMs }: { task: TaskDTO; students: S
                 <WordsBar words={s.words} min={task.minWords} max={task.maxWords} />
               </td>
               <td className="px-2 py-2 whitespace-nowrap text-ink-2">{s.submitted ? "제출함" : agoKo(s.lastActiveAt, nowMs)}</td>
-              <Num n={s.aiCount} />
+              {aiCol && <Num n={s.aiCount} />}
               <Num n={s.awayCount} />
               <Num n={s.pasteCount} />
               <td className="px-2 py-2">
@@ -86,7 +94,11 @@ export function LiveGrid({ task, students, nowMs }: { task: TaskDTO; students: S
                 )}
               </td>
               <td className="px-2 py-2 text-right">
-                <Link href={`/write/teacher/${task.id}/students/${s.id}`} className="text-[13px] font-semibold whitespace-nowrap text-brand hover:underline" aria-label={`${s.nickname} 과정 리포트`}>
+                <Link
+                  href={`/write/teacher/${task.id}/students/${s.id}`}
+                  className="text-[13px] font-semibold whitespace-nowrap text-brand hover:underline"
+                  aria-label={`${s.nickname} 과정 리포트`}
+                >
                   리포트 →
                 </Link>
               </td>

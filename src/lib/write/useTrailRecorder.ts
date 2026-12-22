@@ -210,6 +210,9 @@ export function useTrailRecorder(o: RecorderOptions) {
     autoCapitalize: "off",
     autoComplete: "off",
     "data-gramm": "false",
+    "data-gramm_editor": "false",
+    "data-enable-grammarly": "false",
+    translate: "no",
   } as const;
 
   return {

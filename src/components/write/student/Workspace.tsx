@@ -2,14 +2,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, cx, Highlighted, Modal, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
-import { clearLocalTexts, countWords, fmtClock, loadLocalTexts, saveLocalTexts, sendSubmit, type AiRemaining, type WriteSession } from "@/lib/write/clientStudent";
-import { MAX_TEXT_CHARS, STAGE_HELP, STAGE_LABEL, STAGES } from "@/lib/write/policy";
+import {
+  clearLocalTexts,
+  countWords,
+  fmtClock,
+  loadLocalTexts,
+  saveLocalTexts,
+  sendSubmit,
+  type AiRemaining,
+  type WriteSession,
+} from "@/lib/write/clientStudent";
+import { allowsAiDuringWriting, MAX_TEXT_CHARS, STAGE_HELP, STAGE_LABEL, STAGES } from "@/lib/write/policy";
 import type { LocateReply, Stage, StudentState, TaskStatus } from "@/lib/write/types";
 import { fieldForStage, useTrailRecorder, type SaveStatus, type Texts } from "@/lib/write/useTrailRecorder";
 import { AiLogList } from "./AiLog";
 import { CoachPanel } from "./CoachPanel";
 
-type ServerPatch = { currentStage?: Stage; status?: TaskStatus; aiRemaining?: AiRemaining };
+type ServerPatch = {
+  currentStage?: Stage;
+  status?: TaskStatus;
+  aiRemaining?: AiRemaining;
+};
 
 export function Workspace({
   state,
@@ -28,7 +41,14 @@ export function Workspace({
   const closed = task.status === "closed";
 
   // 처음 한 번: 이 기기에 남은 글이 있으면 그것부터 (마지막 저장 뒤 몇 초 동안 쓴 글까지 지키기 위해)
-  const serverTexts = useMemo<Texts>(() => ({ plan: state.planText, draft: state.draftText, final: state.finalText }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const serverTexts = useMemo<Texts>(
+    () => ({
+      plan: state.planText,
+      draft: state.draftText,
+      final: state.finalText,
+    }),
+    [],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
   const [init] = useState(() => {
     const local = loadLocalTexts(task.id, session.studentId);
     const stage = Math.min(task.currentStage, Math.max(state.stage, local?.stage ?? 1)) as Stage;
@@ -99,6 +119,8 @@ export function Workspace({
   const setField = (f: keyof Texts) => (v: string) => setTexts((t) => ({ ...t, [f]: v.slice(0, MAX_TEXT_CHARS) }));
 
   const aiStageKey = stage === 4 ? null : (String(stage) as "1" | "2" | "3");
+  /** 과제 전체가 'AI 없이'면 도우미 칸·버튼 자체를 보이지 않는다 */
+  const taskAi = allowsAiDuringWriting(task.policy);
   const aiOn = state.aiAvailable && !!aiStageKey && task.policy.stages[aiStageKey].modes.length > 0 && task.policy.stages[aiStageKey].maxRequests > 0;
 
   return (
@@ -151,7 +173,7 @@ export function Workspace({
         </Notice>
       )}
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className={cx("mt-4 grid gap-6", taskAi ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "mx-auto max-w-3xl")}>
         <div className="min-w-0 space-y-4">
           <p className="text-[15px] text-ink-2">
             <b className="text-ink">
@@ -201,7 +223,7 @@ export function Workspace({
         </div>
 
         {/* AI 도우미: 넓은 화면에선 오른쪽, 휴대폰에선 아래에서 올라오는 시트 */}
-        {stage < 4 && !closed && (
+        {stage < 4 && !closed && taskAi && (
           <>
             {sheetOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setSheetOpen(false)} aria-hidden />}
             <aside
@@ -234,15 +256,17 @@ export function Workspace({
       {!closed && stage < 4 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:px-6">
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="inline-flex min-h-12 items-center gap-1.5 border border-ink/25 px-3 text-[15px] font-semibold lg:hidden"
-              aria-expanded={sheetOpen}
-            >
-              AI 도우미
-              {aiOn && aiStageKey && <span className="text-[13px] font-normal text-ink-3">{state.aiRemaining[aiStageKey]}번</span>}
-            </button>
+            {taskAi && (
+              <button
+                type="button"
+                onClick={() => setSheetOpen(true)}
+                className="inline-flex min-h-12 items-center gap-1.5 border border-ink/25 px-3 text-[15px] font-semibold lg:hidden"
+                aria-expanded={sheetOpen}
+              >
+                AI 도우미
+                {aiOn && aiStageKey && <span className="text-[13px] font-normal text-ink-3">{state.aiRemaining[aiStageKey]}번</span>}
+              </button>
+            )}
             <p className="hidden min-w-0 flex-1 text-sm text-ink-3 sm:block">
               {canNext
                 ? nextBlockedByEmpty
@@ -318,7 +342,10 @@ function WordMeter({ words, min, max, show }: { words: number; min: number; max:
   const tone = words < min ? "text-ink-2" : words <= max ? "text-understood-ink" : "text-partial-ink";
   return (
     <span className={cx("font-semibold", tone)}>
-      {words}단어 <span className="font-normal text-ink-3">/ 목표 {min}–{max}</span>
+      {words}단어{" "}
+      <span className="font-normal text-ink-3">
+        / 목표 {min}–{max}
+      </span>
     </span>
   );
 }
@@ -332,8 +359,7 @@ function Timer({ openedAt, limitMin, serverNow }: { openedAt: string | null; lim
   }, []);
   if (!openedAt || !limitMin) return null;
   const left = Date.parse(openedAt) + limitMin * 60_000 - (now + offset);
-  if (left <= 0)
-    return <span className="font-semibold text-partial-ink">정해진 시간이 지났어요. 선생님 안내에 따라 마무리해 주세요.</span>;
+  if (left <= 0) return <span className="font-semibold text-partial-ink">정해진 시간이 지났어요. 선생님 안내에 따라 마무리해 주세요.</span>;
   return (
     <span className="text-ink-2">
       남은 시간 <b className="font-semibold text-ink tabular-nums">{fmtClock(left)}</b>
@@ -376,7 +402,12 @@ function Stepper({ stage, currentStage }: { stage: Stage; currentStage: Stage })
           return (
             <li key={s} aria-current={state === "now" ? "step" : undefined}>
               <div className={cx("h-1.5", state === "done" ? "bg-teal" : state === "now" ? "bg-brand" : state === "open" ? "bg-teal-band" : "bg-line")} />
-              <p className={cx("mt-1.5 text-[12px] leading-tight sm:text-[13px]", state === "now" ? "font-bold text-ink" : state === "locked" ? "text-ink-3" : "text-ink-2")}>
+              <p
+                className={cx(
+                  "mt-1.5 text-[12px] leading-tight sm:text-[13px]",
+                  state === "now" ? "font-bold text-ink" : state === "locked" ? "text-ink-3" : "text-ink-2",
+                )}
+              >
                 <span className="tabular-nums">{s}</span> {STAGE_LABEL[s]}
                 {state === "locked" && (
                   <svg viewBox="0 0 16 16" className="ml-0.5 inline size-3 align-[-1px]" aria-label="잠김">
@@ -435,16 +466,29 @@ function CheckStage({
   const t = state.task;
   const words = countWords(texts.final);
   const inRange = words >= t.minWords && words <= t.maxWords;
-  const [checks, setChecks] = useState({ words: false, task: false, reread: false });
+  const [checks, setChecks] = useState({
+    words: false,
+    task: false,
+    reread: false,
+  });
   const usedAi = state.aiLog.length > 0;
+  const aiAllowed = allowsAiDuringWriting(t.policy);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const unchecked = Object.values(checks).filter((v) => !v).length;
 
   const items: { k: keyof typeof checks; label: string; note?: string }[] = [
-    { k: "words", label: `단어 수가 ${t.minWords}–${t.maxWords} 사이예요`, note: `지금 ${words}단어${inRange ? "" : " — 범위 밖이에요"}` },
-    { k: "task", label: "과제에서 요구한 내용을 모두 담았어요", note: "위의 과제를 다시 읽어 보세요" },
+    {
+      k: "words",
+      label: `단어 수가 ${t.minWords}–${t.maxWords} 사이예요`,
+      note: `지금 ${words}단어${inRange ? "" : " — 범위 밖이에요"}`,
+    },
+    {
+      k: "task",
+      label: "과제에서 요구한 내용을 모두 담았어요",
+      note: "위의 과제를 다시 읽어 보세요",
+    },
     { k: "reread", label: "처음부터 끝까지 다시 읽었어요" },
   ];
 
@@ -498,19 +542,24 @@ function CheckStage({
         </ul>
       </section>
 
-      <section aria-labelledby="wt-ailog">
-        <h2 id="wt-ailog" className="font-bold">
-          AI 활용 내역 <span className="text-sm font-normal text-ink-3">(자동으로 기록됨)</span>
-        </h2>
-        <p className="mt-1 mb-2 text-[13px] text-ink-3">AI 도우미에게 묻고 받은 내용이에요. 제출하면 이 내역이 글과 함께 선생님께 전달돼요.</p>
-        <AiLogList log={state.aiLog} />
-      </section>
+      {(aiAllowed || usedAi) && (
+        <section aria-labelledby="wt-ailog">
+          <h2 id="wt-ailog" className="font-bold">
+            AI 활용 내역 <span className="text-sm font-normal text-ink-3">(자동으로 기록됨)</span>
+          </h2>
+          <p className="mt-1 mb-2 text-[13px] text-ink-3">AI 도우미에게 묻고 받은 내용이에요. 제출하면 이 내역이 글과 함께 선생님께 전달돼요.</p>
+          <AiLogList log={state.aiLog} />
+        </section>
+      )}
 
       <section>
         <label htmlFor="wt-reflection" className="font-bold">
-          한 줄 성찰 {usedAi ? <span className="text-sm font-normal text-misconception-ink">(필수)</span> : <span className="text-sm font-normal text-ink-3">(선택)</span>}
+          한 줄 성찰{" "}
+          {usedAi ? <span className="text-sm font-normal text-misconception-ink">(필수)</span> : <span className="text-sm font-normal text-ink-3">(선택)</span>}
         </label>
-        <p className="mt-1 mb-2 text-[13px] text-ink-3">AI 도움을 받아 내가 바꾼 것 / 스스로 판단한 것</p>
+        <p className="mt-1 mb-2 text-[13px] text-ink-3">
+          {aiAllowed ? "AI 도움을 받아 내가 바꾼 것 / 스스로 판단한 것" : "고쳐 쓰면서 내가 바꾼 것, 더 해 보고 싶은 것"}
+        </p>
         <input
           id="wt-reflection"
           value={reflection}
@@ -528,7 +577,10 @@ function CheckStage({
       </Button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="이대로 제출할까요?">
-        <p className="text-[15px] text-ink-2">제출하면 더 고칠 수 없어요. 글({words}단어)과 AI 활용 내역 {state.aiLog.length}건이 선생님께 전달돼요.</p>
+        <p className="text-[15px] text-ink-2">
+          제출하면 더 고칠 수 없어요. 글({words}단어)
+          {aiAllowed || usedAi ? `과 AI 활용 내역 ${state.aiLog.length}건이` : "과 쓰는 과정 기록이"} 선생님께 전달돼요.
+        </p>
         {unchecked > 0 && (
           <Notice tone="warn" className="mt-3">
             체크리스트에 아직 확인하지 않은 항목이 {unchecked}개 있어요.

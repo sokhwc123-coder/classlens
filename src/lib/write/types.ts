@@ -202,11 +202,26 @@ export interface VivaQuestion {
   note: string;
 }
 
+/**
+ * 제출 후 피드백: 제출한 최종 글에서 '다시 볼 곳'(원문 인용 + 유형 + 한국어 힌트, 고친 문장 없음)과 잘한 점.
+ * AI(또는 체험용 규칙)가 초안을 만들고, 교사가 확인·수정한 뒤 보내야(releasedAt) 학생에게 보인다.
+ */
+export interface SubmissionFeedback {
+  items: LocateItem[];
+  strength: string;
+  source: Source;
+  /** 교사가 학생에게 보낸 시각. null = 교사 확인 전 초안 (학생에게 안 보임) */
+  releasedAt: string | null;
+  /** 교사가 초안을 고쳤는지 (항목 삭제·힌트 수정) */
+  editedByTeacher: boolean;
+}
+
 export interface Review {
   viva: VivaQuestion[] | null;
   vivaSource: Source | null;
   rubricScores: Record<string, 1 | 2 | 3>;
   teacherNote: string;
+  feedback: SubmissionFeedback | null;
   updatedAt: string | null;
 }
 
@@ -232,7 +247,7 @@ export interface ClassSummary {
   submittedCount: number;
   /** 단계별 AI 사용 횟수와 사용 학생 수 */
   aiUse: { stage: "1" | "2" | "3"; requests: number; students: number }[];
-  /** locate 피드백 유형별 (학생 수, 항목 수) */
+  /** '다시 볼 곳' 유형별 (학생 수, 항목 수): 제출 후 피드백(초안 포함) + 쓰는 중 '문제 위치만' 도움 */
   feedbackTypes: { type: LocateItem["type"]; students: number; items: number }[];
   /** 피드백 후속 행동 합계 */
   followUps: Record<FollowUp, number>;
@@ -241,6 +256,10 @@ export interface ClassSummary {
   /** 기준별 교사 채점 분포 (채점한 학생만) */
   rubric: { criterionId: string; name: string; counts: Record<"1" | "2" | "3", number> }[];
   vivaDone: number;
+  /** 제출 후 피드백: 초안이 있는 학생 수, 학생에게 보낸 학생 수 */
+  feedback: { drafted: number; released: number };
+  /** 쓰는 동안 AI 도움을 하나라도 허용했는지 */
+  aiDuringWriting: boolean;
   /** 규칙으로 만든 다음 수업 지도 포인트 (한국어 2~4줄) */
   nextSteps: string[];
 }
@@ -259,6 +278,10 @@ export interface StudentState {
   /** 단계별 남은 AI 요청 수 */
   aiRemaining: Record<"1" | "2" | "3", number>;
   aiAvailable: boolean;
+  /** 교사가 보낸 제출 후 피드백 (보내기 전에는 null) */
+  feedback: Pick<SubmissionFeedback, "items" | "strength" | "source" | "releasedAt"> | null;
+  /** 제출 뒤 내 쓰기 과정 요약 (제출 전에는 null) */
+  myProcess: { writingMs: number; draftWords: number; finalWords: number; revisedSentences: number; deletedChars: number } | null;
   serverNow: string;
 }
 

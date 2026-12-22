@@ -10,7 +10,11 @@ async function call(path: string, init: { method?: string; body?: unknown; teach
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (init.teacher) headers["x-teacher-key"] = init.teacher;
   if (init.student) headers["x-participant-token"] = init.student;
-  const res = await fetch(BASE + path, { method: init.method ?? (init.body !== undefined ? "POST" : "GET"), headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
+  const res = await fetch(BASE + path, {
+    method: init.method ?? (init.body !== undefined ? "POST" : "GET"),
+    headers,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
   const text = await res.text();
   let data: any = null;
   try {
@@ -63,7 +67,11 @@ async function join(code: string, nickname: string) {
 
 /** 응답 안의 문자열에서 영어 연속 5단어 이상이 출처(학생 글·과제문)에 없는 것을 찾는다 */
 function foreignEnglishRuns(obj: unknown, sources: string[]): string[] {
-  const norm = (s: string) => s.toLowerCase().replace(/[’]/g, "'").match(/[a-z']+/g) ?? [];
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[’]/g, "'")
+      .match(/[a-z']+/g) ?? [];
   const srcText = " " + sources.map((s) => norm(s).join(" ")).join(" | ") + " ";
   const strings: string[] = [];
   const walk = (v: unknown) => {
@@ -114,7 +122,13 @@ describe("과제 만들기 검증", () => {
     expect((await call("/api/write/tasks", { body: taskBody("x", { minWords: 200, maxWords: 100 }) })).status).toBe(400);
     expect((await call("/api/write/tasks", { body: taskBody("x", { rubric: [] }) })).status).toBe(400);
     expect((await call("/api/write/tasks", { body: taskBody("x", { timeLimitMin: 120 }) })).status).toBe(400);
-    expect((await call("/api/write/tasks", { body: taskBody("x", { policy: { ...POLICY, stages: { ...POLICY.stages, "1": { modes: ["ask"], maxRequests: 9 } } } }) })).status).toBe(400);
+    expect(
+      (
+        await call("/api/write/tasks", {
+          body: taskBody("x", { policy: { ...POLICY, stages: { ...POLICY.stages, "1": { modes: ["ask"], maxRequests: 9 } } } }),
+        })
+      ).status,
+    ).toBe(400);
   });
   it("만든 과제는 draft, 1단계, 6자리 코드, 응답에 해시가 없다", async () => {
     expect(A.task.status).toBe("draft");
@@ -167,7 +181,10 @@ describe("쓰기 흐름", () => {
     const p = await call(`/api/write/tasks/${A.task.id}`, { method: "PATCH", teacher: A.teacherKey, body: { status: "open" } });
     expect(p.status).toBe(200);
     expect(p.data.task.status).toBe("open");
-    const r = await call("/api/write/me/sync", { student: s1.token, body: { stage: 1, planText: PLAN, snapshot: { tMs: 1000, text: PLAN }, events: [{ tMs: 500, data: { kind: "away", ms: 4000 } }] } });
+    const r = await call("/api/write/me/sync", {
+      student: s1.token,
+      body: { stage: 1, planText: PLAN, snapshot: { tMs: 1000, text: PLAN }, events: [{ tMs: 500, data: { kind: "away", ms: 4000 } }] },
+    });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data).toMatchObject({ ok: true, currentStage: 1, status: "open", snapshotStored: true, eventsStored: 1 });
     const again = await call("/api/write/me/sync", { student: s1.token, body: { stage: 1, planText: PLAN, snapshot: { tMs: 6000, text: PLAN } } });
@@ -252,7 +269,9 @@ describe("쓰기 흐름", () => {
   });
   it("제출 단계가 열리기 전에는 제출할 수 없고, 제출 후에는 고칠 수 없다", async () => {
     const FINAL = INJECTION_DRAFT.replace("He have", "We have").replace("i think", "I think") + ".";
-    expect((await call("/api/write/me/sync", { student: s1.token, body: { stage: 3, finalText: FINAL, snapshot: { tMs: 3000, text: FINAL } } })).status).toBe(200);
+    expect((await call("/api/write/me/sync", { student: s1.token, body: { stage: 3, finalText: FINAL, snapshot: { tMs: 3000, text: FINAL } } })).status).toBe(
+      200,
+    );
     const early = await call("/api/write/me/submit", { student: s1.token, body: { reflection: "단어 찾기를 썼다" } });
     expect(early.status).toBe(403);
     await call(`/api/write/tasks/${A.task.id}`, { method: "PATCH", teacher: A.teacherKey, body: { currentStage: 4 } });
@@ -312,16 +331,67 @@ describe("교사 화면", () => {
   it("리뷰 저장: 채점·확인 결과·메모, 없는 기준은 400", async () => {
     const rep = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}`, { teacher: A.teacherKey });
     const viva = rep.data.review.viva.map((v: any, i: number) => ({ ...v, result: i === 0 ? "explained" : "partly", note: "설명함" }));
-    const r = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}/review`, { method: "PUT", teacher: A.teacherKey, body: { viva, rubricScores: { c1: 3, c2: 2 }, teacherNote: "좋음" } });
+    const r = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}/review`, {
+      method: "PUT",
+      teacher: A.teacherKey,
+      body: { viva, rubricScores: { c1: 3, c2: 2 }, teacherNote: "좋음" },
+    });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.review).toMatchObject({ rubricScores: { c1: 3, c2: 2 }, teacherNote: "좋음" });
     expect(r.data.review.viva[0].result).toBe("explained");
     expect(r.data.review.updatedAt).not.toBeNull();
-    const partial = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}/review`, { method: "PUT", teacher: A.teacherKey, body: { teacherNote: "메모만" } });
+    const partial = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}/review`, {
+      method: "PUT",
+      teacher: A.teacherKey,
+      body: { teacherNote: "메모만" },
+    });
     expect(partial.data.review.rubricScores).toEqual({ c1: 3, c2: 2 });
     expect(partial.data.review.viva.length).toBe(viva.length);
-    const bad = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}/review`, { method: "PUT", teacher: A.teacherKey, body: { rubricScores: { c9: 3 } } });
+    const bad = await call(`/api/write/tasks/${A.task.id}/students/${s1.studentId}/review`, {
+      method: "PUT",
+      teacher: A.teacherKey,
+      body: { rubricScores: { c9: 3 } },
+    });
     expect(bad.status).toBe(400);
+  });
+  it("제출 후 피드백: 초안(mock) → 학생에게 안 보임 → 교사 수정·보내기 → 학생에게 보임", async () => {
+    const url = `/api/write/tasks/${A.task.id}/students/${s1.studentId}`;
+    // 보내기 전에 수정할 초안이 없으면 409
+    expect((await call(`${url}/review`, { method: "PUT", teacher: A.teacherKey, body: { feedbackRelease: true } })).status).toBe(409);
+    const g = await call(`${url}/feedback`, { method: "POST", teacher: A.teacherKey, body: {} });
+    expect(g.status, JSON.stringify(g.data)).toBe(200);
+    const fb = g.data.review.feedback;
+    expect(fb.source).toBe("mock");
+    expect(fb.releasedAt).toBeNull();
+    const me0 = await call("/api/write/me", { student: s1.token });
+    expect(me0.data.feedback).toBeNull();
+    expect(me0.data.myProcess.finalWords).toBeGreaterThan(0);
+    for (const it of fb.items) expect(me0.data.finalText.includes(it.quote)).toBe(true);
+    // 학생 글에 없는 인용은 400
+    const bad = await call(`${url}/review`, {
+      method: "PUT",
+      teacher: A.teacherKey,
+      body: { feedback: { items: [{ quote: "not in the text at all", type: "grammar", hint: "x" }], strength: "" } },
+    });
+    expect(bad.status).toBe(400);
+    // 교사가 항목을 하나로 줄이고 잘한 점을 고쳐서 보낸다
+    const items = fb.items.slice(0, 1);
+    const sent = await call(`${url}/review`, {
+      method: "PUT",
+      teacher: A.teacherKey,
+      body: { feedback: { items, strength: "이유를 두 개 들었어요." }, feedbackRelease: true },
+    });
+    expect(sent.status, JSON.stringify(sent.data)).toBe(200);
+    expect(sent.data.review.feedback.editedByTeacher).toBe(true);
+    expect(sent.data.review.feedback.releasedAt).not.toBeNull();
+    const me1 = await call("/api/write/me", { student: s1.token });
+    expect(me1.data.feedback).toMatchObject({ items, strength: "이유를 두 개 들었어요.", source: "mock" });
+    expect(me1.data.feedback.editedByTeacher).toBeUndefined();
+    // 보낸 뒤에는 다시 만들 수 없다 (취소 후 가능)
+    expect((await call(`${url}/feedback`, { method: "POST", teacher: A.teacherKey, body: {} })).status).toBe(409);
+    // 다른 필드 저장은 피드백을 지우지 않는다
+    const keep = await call(`${url}/review`, { method: "PUT", teacher: A.teacherKey, body: { teacherNote: "좋음" } });
+    expect(keep.data.review.feedback.releasedAt).not.toBeNull();
   });
   it("학급 요약", async () => {
     const r = await call(`/api/write/tasks/${A.task.id}/summary`, { teacher: A.teacherKey });
@@ -329,6 +399,8 @@ describe("교사 화면", () => {
     expect(r.data.studentCount).toBe(1);
     expect(r.data.submittedCount).toBe(1);
     expect(r.data.vivaDone).toBe(1);
+    expect(r.data.feedback).toEqual({ drafted: 1, released: 1 });
+    expect(r.data.aiDuringWriting).toBe(true);
     expect(Array.isArray(r.data.nextSteps)).toBe(true);
     const c1 = r.data.rubric.find((x: any) => x.criterionId === "c1");
     expect(c1.counts["3"]).toBe(1);
@@ -352,7 +424,11 @@ describe("과제 간 격리", () => {
   it("자기 과제 경로에 다른 과제의 학생 id 를 섞으면 404", async () => {
     const r = await call(`/api/write/tasks/${B.task.id}/students/${s1.studentId}`, { teacher: B.teacherKey });
     expect(r.status).toBe(404);
-    const rv = await call(`/api/write/tasks/${B.task.id}/students/${s1.studentId}/review`, { method: "PUT", teacher: B.teacherKey, body: { teacherNote: "x" } });
+    const rv = await call(`/api/write/tasks/${B.task.id}/students/${s1.studentId}/review`, {
+      method: "PUT",
+      teacher: B.teacherKey,
+      body: { teacherNote: "x" },
+    });
     expect(rv.status).toBe(404);
   });
   it("학생 토큰은 교사 키로 쓸 수 없고, 학생은 자기 과제만 본다", async () => {
@@ -390,11 +466,40 @@ describe("마감과 삭제", () => {
 
 describe("데모 (가상 학급)", () => {
   let D: Created;
-  it("24명의 가상 학생, AI 기록은 모두 precomputed", async () => {
+  let G: Created;
+  it("기본 가상 학급은 AI 없이 쓴 반: AI 기록 없음, 제출한 23명에게 보내기 전 피드백 초안(precomputed)", async () => {
     const r = await call("/api/write/demo", { body: {} });
     expect(r.status, JSON.stringify(r.data)).toBe(201);
     D = r.data;
     const st = await call(`/api/write/tasks/${D.task.id}`, { teacher: D.teacherKey });
+    expect(st.data.students.length).toBe(24);
+    expect(st.data.students.every((s: any) => s.aiCount === 0)).toBe(true);
+    expect(Object.values(st.data.task.policy.stages).every((p: any) => p.modes.length === 0)).toBe(true);
+    const sum = await call(`/api/write/tasks/${D.task.id}/summary`, { teacher: D.teacherKey });
+    expect(sum.data.aiDuringWriting).toBe(false);
+    expect(sum.data.feedback).toEqual({ drafted: 23, released: 0 });
+    expect(sum.data.feedbackTypes.length).toBeGreaterThan(0);
+    const sub = st.data.students.find((s: any) => s.submitted);
+    const rep = await call(`/api/write/tasks/${D.task.id}/students/${sub.id}`, { teacher: D.teacherKey });
+    expect(rep.data.review.feedback.source).toBe("precomputed");
+    for (const it of rep.data.review.feedback.items) expect(rep.data.finalText.includes(it.quote)).toBe(true);
+    // 데모 초안 다시 만들기는 실제 AI 없이 체험용 규칙 응답
+    const g = await call(`/api/write/tasks/${D.task.id}/students/${sub.id}/feedback`, { method: "POST", teacher: D.teacherKey, body: {} });
+    expect([200, 422]).toContain(g.status);
+    if (g.status === 200) expect(g.data.review.feedback.source).toBe("mock");
+  });
+  it("AI 없이 쓴 반에 참여한 방문자는 AI 도움을 쓸 수 없다 (403)", async () => {
+    const v = await join(D.task.joinCode, "방문자");
+    await call("/api/write/me/consent", { student: v.token, body: {} });
+    expect((await call("/api/write/me/sync", { student: v.token, body: { stage: 1, planText: "급식" } })).status).toBe(200);
+    const ai = await call("/api/write/me/ai", { student: v.token, body: { mode: "ask" } });
+    expect(ai.status).toBe(403);
+  });
+  it("비교용 반(variant=guided): 24명, AI 기록은 모두 precomputed", async () => {
+    const r = await call("/api/write/demo", { body: { variant: "guided" } });
+    expect(r.status, JSON.stringify(r.data)).toBe(201);
+    G = r.data;
+    const st = await call(`/api/write/tasks/${G.task.id}`, { teacher: G.teacherKey });
     expect(st.status).toBe(200);
     expect(st.data.task.isDemo).toBe(true);
     expect(st.data.task.status).toBe("open");
@@ -404,15 +509,16 @@ describe("데모 (가상 학급)", () => {
     expect(st.data.students.some((s: any) => s.checkpointCount > 0)).toBe(true);
     const withAi = st.data.students.filter((s: any) => s.aiCount > 0);
     expect(withAi.length).toBeGreaterThan(0);
-    const rep = await call(`/api/write/tasks/${D.task.id}/students/${withAi[0].id}`, { teacher: D.teacherKey });
+    const rep = await call(`/api/write/tasks/${G.task.id}/students/${withAi[0].id}`, { teacher: G.teacherKey });
     expect(rep.status).toBe(200);
     const ai = rep.data.events.filter((e: any) => e.data.kind === "ai");
     expect(ai.length).toBeGreaterThan(0);
     expect(ai.every((e: any) => e.data.exchange.source === "precomputed")).toBe(true);
     for (const e of rep.data.events) expect(e.tMs).toBeLessThanOrEqual(35 * 60_000);
-    const sum = await call(`/api/write/tasks/${D.task.id}/summary`, { teacher: D.teacherKey });
+    const sum = await call(`/api/write/tasks/${G.task.id}/summary`, { teacher: G.teacherKey });
     expect(sum.status).toBe(200);
     expect(sum.data.studentCount).toBe(24);
+    expect(sum.data.aiDuringWriting).toBe(true);
   });
   it("데모 구술 질문은 실제 AI 없이 규칙 기반", async () => {
     const st = await call(`/api/write/tasks/${D.task.id}`, { teacher: D.teacherKey });
@@ -421,8 +527,8 @@ describe("데모 (가상 학급)", () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.review.vivaSource).toBe("rule");
   });
-  it("방문자가 학생으로 참여해 직접 쓰고, 도움은 체험용(mock) 응답", async () => {
-    const v = await join(D.task.joinCode, "심사위원");
+  it("방문자가 비교용 반에 학생으로 참여해 직접 쓰고, 도움은 체험용(mock) 응답", async () => {
+    const v = await join(G.task.joinCode, "심사위원");
     await call("/api/write/me/consent", { student: v.token, body: {} });
     const me = await call("/api/write/me", { student: v.token });
     expect(me.data.task.isDemo).toBe(true);

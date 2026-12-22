@@ -1,5 +1,5 @@
 // 쓰기 발자국: 학급 요약과 규칙 기반 '다음 수업 지도 포인트'. 순수 함수.
-import { CHECKPOINT_LABEL, FEEDBACK_TYPE_LABEL, STAGE_LABEL } from "./policy";
+import { allowsAiDuringWriting, CHECKPOINT_LABEL, FEEDBACK_TYPE_LABEL, STAGE_LABEL } from "./policy";
 import type { CheckpointKind, ClassSummary, FollowUp, LocateItem, StudentReport, TaskDTO } from "./types";
 
 const STAGE_KEYS = ["1", "2", "3"] as const;
@@ -8,8 +8,7 @@ const FEEDBACK_TYPES: LocateItem["type"][] = ["grammar", "vocabulary", "organiza
 
 /** 피드백 유형별 짧은 수업 활동 제안 */
 const MINI_LESSON: Record<LocateItem["type"], string> = {
-  grammar:
-    "다음 시간 처음 5분에 학생 글에서 고른 문장(이름을 가리고)으로 시제·수 일치·관사를 함께 고쳐 보는 활동을 권합니다.",
+  grammar: "다음 시간 처음 5분에 학생 글에서 고른 문장(이름을 가리고)으로 시제·수 일치·관사를 함께 고쳐 보는 활동을 권합니다.",
   vocabulary: "비슷한 뜻의 단어를 나란히 놓고 어느 상황에 쓰는지 고르는 짧은 활동을 권합니다.",
   organization: "연결어(because, for example, however)를 빈칸으로 비운 짧은 글로 흐름 잇기 연습을 권합니다.",
   content: "이유 뒤에 구체적인 예를 한 문장 더 붙이는 '이유 + 예' 연습을 권합니다.",
@@ -45,10 +44,20 @@ export function buildSummary(task: TaskDTO, reports: StudentReport[]): ClassSumm
     let students = 0;
     for (const r of reports) {
       let mine = 0;
+      // 쓰는 중 '문제 위치만' 도움 + 제출 후 피드백(초안 포함). 같은 인용은 한 번만 센다
+      const seen = new Set<string>();
+      const count = (items: LocateItem[]) => {
+        for (const it of items) {
+          if (it.type !== type || seen.has(it.quote)) continue;
+          seen.add(it.quote);
+          mine++;
+        }
+      };
       for (const e of r.events) {
         if (e.data.kind !== "ai" || e.data.exchange.reply.mode !== "locate") continue;
-        mine += e.data.exchange.reply.items.filter((it) => it.type === type).length;
+        count(e.data.exchange.reply.items);
       }
+      if (r.review?.feedback) count(r.review.feedback.items);
       items += mine;
       if (mine > 0) students++;
     }
@@ -75,14 +84,19 @@ export function buildSummary(task: TaskDTO, reports: StudentReport[]): ClassSumm
   });
 
   const vivaDone = reports.filter((r) => (r.review?.viva ?? []).some((q) => q.result !== null)).length;
+  const feedback = {
+    drafted: reports.filter((r) => r.review?.feedback).length,
+    released: reports.filter((r) => r.review?.feedback?.releasedAt).length,
+  };
+  const aiDuringWriting = allowsAiDuringWriting(task.policy);
 
   // ---------- 다음 수업 지도 포인트 (규칙) ----------
   const nextSteps: string[] = [];
   const top = feedbackTypes[0];
   if (top && top.items >= 2) {
-    nextSteps.push(
-      `'${FEEDBACK_TYPE_LABEL[top.type]}' 피드백이 가장 많았습니다(학생 ${top.students}명, ${top.items}건). ${MINI_LESSON[top.type]}`,
-    );
+    nextSteps.push(`'${FEEDBACK_TYPE_LABEL[top.type]}' 쪽에서 다시 볼 곳이 가장 많았습니다(학생 ${top.students}명, ${top.items}건). ${MINI_LESSON[top.type]}`);
+  } else if (submittedCount > 0 && feedback.drafted === 0) {
+    nextSteps.push("제출한 글에 대해 '제출 후 피드백' 초안을 만들면 학급 전체에서 자주 나온 문제 유형과 다음 수업 활동을 볼 수 있습니다.");
   }
   const totalFollow = followUps.applied + followUps.changed_own_way + followUps.unchanged + followUps.removed;
   if (totalFollow >= 3 && followUps.unchanged / totalFollow >= 0.4) {
@@ -127,6 +141,8 @@ export function buildSummary(task: TaskDTO, reports: StudentReport[]): ClassSumm
     checkpoints,
     rubric,
     vivaDone,
+    feedback,
+    aiDuringWriting,
     nextSteps: nextSteps.slice(0, 4),
   };
 }

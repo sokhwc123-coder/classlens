@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aiFollowUps, computeMetrics, findCheckpoints, formatDuration, removedChars } from "@/lib/write/process";
-import { DEFAULT_POLICY, THRESHOLDS } from "@/lib/write/policy";
+import { GUIDED_AI_POLICY as DEFAULT_POLICY, THRESHOLDS } from "@/lib/write/policy";
 import type { LocateItem, Snapshot, Stage, TrailEvent } from "@/lib/write/types";
 
 const snap = (tMs: number, stage: Stage, text: string): Snapshot => ({ tMs, stage, text });
@@ -41,8 +41,19 @@ describe("computeMetrics", () => {
   const events: TrailEvent[] = [
     { tMs: 20_000, stage: 2, data: { kind: "away", ms: 12_000 } },
     { tMs: 30_000, stage: 2, data: { kind: "paste_blocked", chars: 100 } },
-    { tMs: 31_000, stage: 2, data: { kind: "ai", exchange: { mode: "words", request: "어제", reply: { mode: "words", items: [{ word: "yesterday", pos: "부사", meaning: "어제" }] }, source: "mock" } } },
-    { tMs: 62_000, stage: 3, data: { kind: "ai", exchange: { mode: "locate", request: "", reply: { mode: "locate", items: [], strength: "" }, source: "mock" } } },
+    {
+      tMs: 31_000,
+      stage: 2,
+      data: {
+        kind: "ai",
+        exchange: { mode: "words", request: "어제", reply: { mode: "words", items: [{ word: "yesterday", pos: "부사", meaning: "어제" }] }, source: "mock" },
+      },
+    },
+    {
+      tMs: 62_000,
+      stage: 3,
+      data: { kind: "ai", exchange: { mode: "locate", request: "", reply: { mode: "locate", items: [], strength: "" }, source: "mock" } },
+    },
     { tMs: 64_000, stage: 3, data: { kind: "paste", chars: 20, words: 4 } },
   ];
   const m = computeMetrics({
@@ -119,9 +130,19 @@ describe("findCheckpoints", () => {
     expect(cps[0].detail).not.toMatch(VERDICT);
   });
   it("burst_after_away: negative when away short or gain small", () => {
-    const short = findCheckpoints({ ...base, policy, snapshots: [snap(5_000, 2, words(10)), snap(30_000, 2, words(48))], events: [away(25_000, THRESHOLDS.awayMsForBurst - 1)] });
+    const short = findCheckpoints({
+      ...base,
+      policy,
+      snapshots: [snap(5_000, 2, words(10)), snap(30_000, 2, words(48))],
+      events: [away(25_000, THRESHOLDS.awayMsForBurst - 1)],
+    });
     expect(short).toEqual([]);
-    const small = findCheckpoints({ ...base, policy, snapshots: [snap(5_000, 2, words(10)), snap(90_000, 2, words(10 + THRESHOLDS.burstWords - 1))], events: [away(85_000, 60_000)] });
+    const small = findCheckpoints({
+      ...base,
+      policy,
+      snapshots: [snap(5_000, 2, words(10)), snap(90_000, 2, words(10 + THRESHOLDS.burstWords - 1))],
+      events: [away(85_000, 60_000)],
+    });
     expect(small).toEqual([]);
   });
   it("burst_after_away: first revision snapshot is compared with the draft", () => {
@@ -179,16 +200,17 @@ describe("aiFollowUps", () => {
   const it_ = (quote: string): LocateItem => ({ quote, type: "grammar", hint: "확인해 보세요." });
   const draftText =
     "Many student feel tired in the afternoon. We has only 50 minutes for lunch and it is not enough. I like pizza very much. My school is big.";
-  const words: TrailEvent = { tMs: 1, stage: 2, data: { kind: "ai", exchange: { mode: "words", request: "x", reply: { mode: "words", items: [] }, source: "mock" } } };
+  const words: TrailEvent = {
+    tMs: 1,
+    stage: 2,
+    data: { kind: "ai", exchange: { mode: "words", request: "x", reply: { mode: "words", items: [] }, source: "mock" } },
+  };
 
   it("classifies unchanged, applied, changed_own_way, removed", () => {
-    const finalText =
-      "Many students feel tired in the afternoon. Our lunch time is only 50 minutes, so it is not enough for us. My school is big.";
-    const fu = aiFollowUps(
-      [words, locate(100, [it_("Many student feel"), it_("We has only"), it_("I like pizza"), it_("My school is big")])],
-      finalText,
-      { draftText },
-    );
+    const finalText = "Many students feel tired in the afternoon. Our lunch time is only 50 minutes, so it is not enough for us. My school is big.";
+    const fu = aiFollowUps([words, locate(100, [it_("Many student feel"), it_("We has only"), it_("I like pizza"), it_("My school is big")])], finalText, {
+      draftText,
+    });
     expect(fu.map((f) => f.followUp)).toEqual(["applied", "changed_own_way", "removed", "unchanged"]);
     expect(fu[0].eventIndex).toBe(1);
     expect(fu[0].after).toBe("Many students feel tired in the afternoon.");

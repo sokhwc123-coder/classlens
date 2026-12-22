@@ -88,8 +88,7 @@ export const WRITE_TEMPLATES: WriteTemplate[] = [
       },
     ],
     policy: DEFAULT_POLICY,
-    teacherNote:
-      "구상 단계에서 '무엇을 바꿀지 한 가지'를 고르게 하는 것이 가장 중요합니다. 초안은 단어 찾기만, 고쳐쓰기는 문제 위치 피드백만 열어 두었습니다.",
+    teacherNote: "구상 단계에서 '무엇을 바꿀지 한 가지'를 고르게 하는 것이 가장 중요합니다. 초안은 단어 찾기만, 고쳐쓰기는 문제 위치 피드백만 열어 두었습니다.",
   },
   {
     id: "opinion-seats",
@@ -130,16 +129,8 @@ export const WRITE_TEMPLATES: WriteTemplate[] = [
         ],
       },
     ],
-    policy: {
-      stages: {
-        "1": { modes: ["ask"], maxRequests: 3 },
-        "2": { modes: ["words"], maxRequests: 3 },
-        "3": { modes: ["locate"], maxRequests: 2 },
-      },
-      paste: "block",
-    },
-    teacherNote:
-      "찬반이 갈리는 주제라 정답이 없습니다. 의견보다 이유와 예가 자기 경험에서 나왔는지를 구술 확인 때 물어보면 좋습니다.",
+    policy: DEFAULT_POLICY,
+    teacherNote: "찬반이 갈리는 주제라 정답이 없습니다. 의견보다 이유와 예가 자기 경험에서 나왔는지를 구술 확인 때 물어보면 좋습니다.",
   },
   {
     id: "experience-difficulty",
@@ -180,16 +171,8 @@ export const WRITE_TEMPLATES: WriteTemplate[] = [
         ],
       },
     ],
-    policy: {
-      stages: {
-        "1": { modes: ["ask", "words"], maxRequests: 3 },
-        "2": { modes: [], maxRequests: 0 },
-        "3": { modes: ["locate"], maxRequests: 2 },
-      },
-      paste: "block",
-    },
-    teacherNote:
-      "개인 경험이라 학생이 말하기 꺼리는 일이 있을 수 있습니다. 작은 어려움(시험, 운동, 이사 등)도 괜찮다고 미리 알려 주세요. 초안 단계는 AI를 꺼 두었습니다.",
+    policy: DEFAULT_POLICY,
+    teacherNote: "개인 경험이라 학생이 말하기 꺼리는 일이 있을 수 있습니다. 작은 어려움(시험, 운동, 이사 등)도 괜찮다고 미리 알려 주세요.",
   },
 ];
 

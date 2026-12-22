@@ -12,6 +12,7 @@ import type {
   RubricCriterion,
   Snapshot,
   Source,
+  SubmissionFeedback,
   Stage,
   SyncInput,
   TaskDTO,
@@ -25,7 +26,7 @@ import type {
 type Row = Record<string, unknown>;
 type Q = Db["query"];
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
-const parseJson = <T,>(v: unknown, fallback: T): T => {
+const parseJson = <T>(v: unknown, fallback: T): T => {
   if (v === null || v === undefined) return fallback;
   if (typeof v === "string") {
     try {
@@ -56,7 +57,10 @@ export function toTask(r: Row): TaskDTO {
     maxWords: Number(r.max_words),
     timeLimitMin: Number(r.time_limit_min),
     rubric: parseJson<RubricCriterion[]>(r.rubric, []),
-    policy: parseJson<AiPolicy>(r.policy, { stages: { "1": { modes: [], maxRequests: 0 }, "2": { modes: [], maxRequests: 0 }, "3": { modes: [], maxRequests: 0 } }, paste: "block" }),
+    policy: parseJson<AiPolicy>(r.policy, {
+      stages: { "1": { modes: [], maxRequests: 0 }, "2": { modes: [], maxRequests: 0 }, "3": { modes: [], maxRequests: 0 } },
+      paste: "block",
+    }),
     status: r.status as TaskStatus,
     currentStage: Number(r.current_stage) as Stage,
     isDemo: Boolean(r.is_demo),
@@ -115,12 +119,13 @@ function toSnapshot(r: Row): Snapshot {
   return { tMs: Number(r.t_ms), stage: Number(r.stage) as Stage, text: r.text as string };
 }
 function toReview(r: Row | undefined): Review {
-  if (!r) return { viva: null, vivaSource: null, rubricScores: {}, teacherNote: "", updatedAt: null };
+  if (!r) return { viva: null, vivaSource: null, rubricScores: {}, teacherNote: "", feedback: null, updatedAt: null };
   return {
     viva: parseJson<VivaQuestion[] | null>(r.viva, null),
     vivaSource: (r.viva_source as Source) ?? null,
     rubricScores: parseJson<Record<string, 1 | 2 | 3>>(r.rubric_scores, {}),
     teacherNote: (r.teacher_note as string) ?? "",
+    feedback: parseJson<SubmissionFeedback | null>(r.feedback, null),
     updatedAt: iso(r.updated_at),
   };
 }
@@ -273,7 +278,8 @@ export async function joinTask(code: string, nickname: string) {
   const task = (await db.query("SELECT id, status FROM wt_tasks WHERE join_code=$1", [code]))[0];
   if (!task) {
     const lesson = await db.query("SELECT 1 FROM lessons WHERE join_code=$1", [code]);
-    if (lesson.length) throw new HttpError(404, "이 코드는 쓰기 평가가 아니라 ClassLens 수업 코드입니다. ClassLens 참여 화면에서 입력해 주세요.", "classlens_code");
+    if (lesson.length)
+      throw new HttpError(404, "이 코드는 쓰기 평가가 아니라 ClassLens 수업 코드입니다. ClassLens 참여 화면에서 입력해 주세요.", "classlens_code");
     throw new HttpError(404, "참여 코드를 찾을 수 없습니다. 선생님 화면의 6자리 숫자를 다시 확인해 주세요.", "bad_code");
   }
   if (task.status === "closed") throw new HttpError(403, "이 쓰기 평가는 마감되었습니다.", "task_closed");
@@ -283,12 +289,19 @@ export async function joinTask(code: string, nickname: string) {
   const id = newId();
   try {
     await db.tx(async (q) => {
-      await q("INSERT INTO wt_students (id, task_id, nickname, nickname_key, token_hash) VALUES ($1,$2,$3,$4,$5)", [id, task.id, nickname, nicknameKey(nickname), hashSecret(token)]);
+      await q("INSERT INTO wt_students (id, task_id, nickname, nickname_key, token_hash) VALUES ($1,$2,$3,$4,$5)", [
+        id,
+        task.id,
+        nickname,
+        nicknameKey(nickname),
+        hashSecret(token),
+      ]);
       await q("INSERT INTO wt_docs (student_id, task_id) VALUES ($1,$2)", [id, task.id]);
       await touchTask(q, task.id as string);
     });
   } catch (e) {
-    if (isUniqueViolation(e, "nickname")) throw new HttpError(409, "같은 이름(별명)이 이미 참여 중입니다. 번호를 붙이는 등 다른 이름을 입력해 주세요.", "nickname_taken");
+    if (isUniqueViolation(e, "nickname"))
+      throw new HttpError(409, "같은 이름(별명)이 이미 참여 중입니다. 번호를 붙이는 등 다른 이름을 입력해 주세요.", "nickname_taken");
     throw e;
   }
   return { token, studentId: id, taskId: task.id as string };
@@ -310,11 +323,16 @@ export async function getEvents(studentId: string, taskId: string): Promise<Trai
 }
 export async function getSnapshots(studentId: string, taskId: string): Promise<Snapshot[]> {
   const db = await getDb();
-  return (await db.query("SELECT stage, t_ms, text FROM wt_snapshots WHERE student_id=$1 AND task_id=$2 ORDER BY t_ms, id", [studentId, taskId])).map(toSnapshot);
+  return (await db.query("SELECT stage, t_ms, text FROM wt_snapshots WHERE student_id=$1 AND task_id=$2 ORDER BY t_ms, id", [studentId, taskId])).map(
+    toSnapshot,
+  );
 }
 export async function countAiByStage(studentId: string): Promise<Record<"1" | "2" | "3", number>> {
   const db = await getDb();
-  const rows = await db.query<{ stage: number; n: number }>("SELECT stage, COUNT(*)::int AS n FROM wt_events WHERE student_id=$1 AND kind='ai' GROUP BY stage", [studentId]);
+  const rows = await db.query<{ stage: number; n: number }>(
+    "SELECT stage, COUNT(*)::int AS n FROM wt_events WHERE student_id=$1 AND kind='ai' GROUP BY stage",
+    [studentId],
+  );
   const out = { "1": 0, "2": 0, "3": 0 };
   for (const r of rows) if (["1", "2", "3"].includes(String(r.stage))) out[String(r.stage) as "1"] = Number(r.n);
   return out;
@@ -385,7 +403,13 @@ export async function sync(task: TaskDTO, student: StudentRecord, input: SyncInp
         JSON.stringify({ from: doc.stage, to }),
       ]);
     }
-    await q("UPDATE wt_docs SET stage=$2, plan_text=$3, draft_text=$4, final_text=$5, updated_at=now() WHERE student_id=$1", [student.id, to, plan, draft, final]);
+    await q("UPDATE wt_docs SET stage=$2, plan_text=$3, draft_text=$4, final_text=$5, updated_at=now() WHERE student_id=$1", [
+      student.id,
+      to,
+      plan,
+      draft,
+      final,
+    ]);
 
     // 사건: 클라이언트가 보낸 단계 이동 기록은 서버가 직접 남기므로 무시한다
     const evCount = Number((await q("SELECT COUNT(*)::int AS n FROM wt_events WHERE student_id=$1", [student.id]))[0]!.n);
@@ -458,10 +482,19 @@ export async function submit(task: TaskDTO, student: StudentRecord, reflection: 
     if (!final.trim()) throw new HttpError(400, "제출할 글이 없습니다.", "empty_text");
     const t = serverElapsedMs(task);
     if (doc.stage !== 4) {
-      await q("INSERT INTO wt_events (student_id, task_id, stage, t_ms, kind, data) VALUES ($1,$2,4,$3,'stage',$4)", [student.id, task.id, t, JSON.stringify({ from: doc.stage, to: 4 })]);
+      await q("INSERT INTO wt_events (student_id, task_id, stage, t_ms, kind, data) VALUES ($1,$2,4,$3,'stage',$4)", [
+        student.id,
+        task.id,
+        t,
+        JSON.stringify({ from: doc.stage, to: 4 }),
+      ]);
     }
     await q("INSERT INTO wt_events (student_id, task_id, stage, t_ms, kind, data) VALUES ($1,$2,4,$3,'submit','{}'::jsonb)", [student.id, task.id, t]);
-    await q("UPDATE wt_docs SET stage=4, final_text=$2, reflection=$3, submitted_at=now(), updated_at=now() WHERE student_id=$1", [student.id, final, reflection]);
+    await q("UPDATE wt_docs SET stage=4, final_text=$2, reflection=$3, submitted_at=now(), updated_at=now() WHERE student_id=$1", [
+      student.id,
+      final,
+      reflection,
+    ]);
     await touchTask(q, task.id);
   });
 }
@@ -469,7 +502,13 @@ export async function submit(task: TaskDTO, student: StudentRecord, reflection: 
 export async function addAiEvent(task: TaskDTO, studentId: string, stage: Stage, exchange: AiExchange): Promise<number> {
   const db = await getDb();
   const t = serverElapsedMs(task);
-  await db.query("INSERT INTO wt_events (student_id, task_id, stage, t_ms, kind, data) VALUES ($1,$2,$3,$4,'ai',$5)", [studentId, task.id, stage, t, JSON.stringify({ exchange })]);
+  await db.query("INSERT INTO wt_events (student_id, task_id, stage, t_ms, kind, data) VALUES ($1,$2,$3,$4,'ai',$5)", [
+    studentId,
+    task.id,
+    stage,
+    t,
+    JSON.stringify({ exchange }),
+  ]);
   await db.query("UPDATE wt_tasks SET last_activity_at=now() WHERE id=$1", [task.id]);
   return t;
 }
@@ -478,7 +517,11 @@ export async function addAiEvent(task: TaskDTO, studentId: string, stage: Stage,
 export async function countRealAiLastDay(): Promise<number> {
   const db = await getDb();
   return Number(
-    (await db.query<{ n: number }>("SELECT COUNT(*)::int AS n FROM wt_events WHERE kind='ai' AND created_at > now() - interval '24 hours' AND data->'exchange'->>'source' = 'ai'"))[0]!.n,
+    (
+      await db.query<{ n: number }>(
+        "SELECT COUNT(*)::int AS n FROM wt_events WHERE kind='ai' AND created_at > now() - interval '24 hours' AND data->'exchange'->>'source' = 'ai'",
+      )
+    )[0]!.n,
   );
 }
 
@@ -512,7 +555,10 @@ export async function eventCounts(taskId: string): Promise<Map<string, { ai: num
      FROM wt_events WHERE task_id=$1 GROUP BY student_id`,
     [taskId],
   );
-  const snaps = await db.query<{ student_id: string; max_id: number }>("SELECT student_id, COALESCE(MAX(id),0)::bigint AS max_id FROM wt_snapshots WHERE task_id=$1 GROUP BY student_id", [taskId]);
+  const snaps = await db.query<{ student_id: string; max_id: number }>(
+    "SELECT student_id, COALESCE(MAX(id),0)::bigint AS max_id FROM wt_snapshots WHERE task_id=$1 GROUP BY student_id",
+    [taskId],
+  );
   const out = new Map<string, { ai: number; away: number; paste: number; maxEventId: number; maxSnapId: number }>();
   for (const r of rows) out.set(r.student_id, { ai: Number(r.ai), away: Number(r.away), paste: Number(r.paste), maxEventId: Number(r.max_id), maxSnapId: 0 });
   for (const s of snaps) {
@@ -550,7 +596,13 @@ export async function getReviews(taskId: string): Promise<Map<string, Review>> {
 export async function saveReview(
   taskId: string,
   studentId: string,
-  patch: { viva?: VivaQuestion[] | null; vivaSource?: Source | null; rubricScores?: Record<string, 1 | 2 | 3>; teacherNote?: string },
+  patch: {
+    viva?: VivaQuestion[] | null;
+    vivaSource?: Source | null;
+    rubricScores?: Record<string, 1 | 2 | 3>;
+    teacherNote?: string;
+    feedback?: SubmissionFeedback | null;
+  },
 ): Promise<Review> {
   const db = await getDb();
   const cur = await getReview(taskId, studentId);
@@ -559,12 +611,21 @@ export async function saveReview(
     vivaSource: patch.vivaSource !== undefined ? patch.vivaSource : patch.viva === null ? null : cur.vivaSource,
     rubricScores: patch.rubricScores ?? cur.rubricScores,
     teacherNote: patch.teacherNote ?? cur.teacherNote,
+    feedback: patch.feedback !== undefined ? patch.feedback : cur.feedback,
   };
   await db.query(
-    `INSERT INTO wt_reviews (student_id, task_id, viva, viva_source, rubric_scores, teacher_note, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,now())
-     ON CONFLICT (student_id) DO UPDATE SET viva=EXCLUDED.viva, viva_source=EXCLUDED.viva_source, rubric_scores=EXCLUDED.rubric_scores, teacher_note=EXCLUDED.teacher_note, updated_at=now()`,
-    [studentId, taskId, next.viva === null ? null : JSON.stringify(next.viva), next.vivaSource, JSON.stringify(next.rubricScores), next.teacherNote],
+    `INSERT INTO wt_reviews (student_id, task_id, viva, viva_source, rubric_scores, teacher_note, feedback, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,now())
+     ON CONFLICT (student_id) DO UPDATE SET viva=EXCLUDED.viva, viva_source=EXCLUDED.viva_source, rubric_scores=EXCLUDED.rubric_scores, teacher_note=EXCLUDED.teacher_note, feedback=EXCLUDED.feedback, updated_at=now()`,
+    [
+      studentId,
+      taskId,
+      next.viva === null ? null : JSON.stringify(next.viva),
+      next.vivaSource,
+      JSON.stringify(next.rubricScores),
+      next.teacherNote,
+      next.feedback === null ? null : JSON.stringify(next.feedback),
+    ],
   );
   await db.query("UPDATE wt_tasks SET last_activity_at=now() WHERE id=$1", [taskId]);
   return getReview(taskId, studentId);
@@ -601,14 +662,10 @@ export async function insertSimulatedStudents(task: TaskDTO, sims: SimStudent[],
       const id = newId();
       const lastT = Math.max(0, ...s.snapshots.map((x) => clampT(x.tMs)), ...s.events.map((e) => clampT(e.tMs)));
       const submittedAt = s.submitted ? new Date(openedAt + clampT(s.submittedAtMs ?? lastT)).toISOString() : null;
-      await q("INSERT INTO wt_students (id, task_id, nickname, nickname_key, token_hash, consented_at, is_simulated, created_at) VALUES ($1,$2,$3,$4,$5,$6,TRUE,$6)", [
-        id,
-        task.id,
-        s.nickname,
-        nicknameKey(s.nickname),
-        hashSecret(newSecret()),
-        new Date(openedAt).toISOString(),
-      ]);
+      await q(
+        "INSERT INTO wt_students (id, task_id, nickname, nickname_key, token_hash, consented_at, is_simulated, created_at) VALUES ($1,$2,$3,$4,$5,$6,TRUE,$6)",
+        [id, task.id, s.nickname, nicknameKey(s.nickname), hashSecret(newSecret()), new Date(openedAt).toISOString()],
+      );
       const stage = s.submitted ? 4 : Math.max(1, ...s.snapshots.map((x) => x.stage));
       await q(
         "INSERT INTO wt_docs (student_id, task_id, stage, plan_text, draft_text, final_text, reflection, submitted_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
@@ -636,14 +693,19 @@ export async function insertSimulatedStudents(task: TaskDTO, sims: SimStudent[],
       );
       if (s.review) {
         const r = s.review;
-        await q("INSERT INTO wt_reviews (student_id, task_id, viva, viva_source, rubric_scores, teacher_note, updated_at) VALUES ($1,$2,$3,$4,$5,$6,now())", [
-          id,
-          task.id,
-          r.viva ? JSON.stringify(r.viva) : null,
-          r.viva ? "precomputed" : null,
-          JSON.stringify(r.rubricScores ?? {}),
-          r.teacherNote ?? "",
-        ]);
+        await q(
+          "INSERT INTO wt_reviews (student_id, task_id, viva, viva_source, rubric_scores, teacher_note, feedback, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,now())",
+          [
+            id,
+            task.id,
+            r.viva ? JSON.stringify(r.viva) : null,
+            r.viva ? "precomputed" : null,
+            JSON.stringify(r.rubricScores ?? {}),
+            r.teacherNote ?? "",
+            // 가상 학급의 제출 후 피드백은 미리 써 둔 것 (source 강제)
+            r.feedback ? JSON.stringify({ ...r.feedback, source: "precomputed" }) : null,
+          ],
+        );
       }
     }
   });

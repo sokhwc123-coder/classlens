@@ -211,29 +211,35 @@ function IntroModal({ open, onClose, onStart }: { open: boolean; onClose: () => 
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
         <span className="rounded-full bg-demo-soft px-2.5 py-0.5 text-[12px] font-bold text-demo">체험판 · 가상 데이터</span>
-        <h2 id="intro-title" className="mt-4 text-xl font-bold">쓰기 발자국 — AI를 막는 대신, 과정을 보이게</h2>
+        <h2 id="intro-title" className="mt-4 text-xl font-bold">
+          쓰기 발자국 — AI를 의심하는 대신, 과정을 보이게
+        </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">
-          고1 영어 쓰기 수행평가를 수업 시간 안에 치르는 도구입니다. 학생이 글을 쓰는 과정과 AI 사용 내역이 교사가 정한 규칙 안에서 자동으로 남고, 교사는 그 근거를 보고 확인·채점합니다. 설치·가입·서버 없이 실제 서비스와 같은 화면 코드로 동작합니다.
+          고1 영어 쓰기 수행평가를 수업 시간 안에 학교 기기로 치르는 도구입니다. 학생은 <b>AI 없이</b> 쓰고, 쓰고 고친 과정이 자동으로 남습니다. 교사는 그
+          근거를 보고 확인·채점하며, AI는 제출 뒤 교사의 피드백 초안·구술 질문 준비에만 씁니다. 설치·가입·서버 없이 실제 서비스와 같은 화면 코드로 동작합니다.
         </p>
         <ol className="mt-4 space-y-2 text-sm leading-relaxed">
           <li>
             <b className="text-brand">1.</b> <b>가상 학급 열기</b> → 고1 학생 24명이 '교장 선생님께 보내는 제안 이메일'을 쓴 기록이 열립니다.
           </li>
           <li>
-            <b className="text-brand">2.</b> <b>확인할 지점</b>이 있는 학생을 눌러 과정 재생, 단어 수 그래프, AI 활용 내역, 구술 확인 질문을 보세요.
+            <b className="text-brand">2.</b> <b>확인할 지점</b>이 있는 학생을 눌러 과정 재생, 단어 수 그래프, 구술 확인 질문을 보고, <b>제출 후 피드백</b>{" "}
+            초안을 고쳐 학생에게 보내 보세요.
           </li>
           <li>
-            <b className="text-brand">3.</b> <b>요약</b> 탭에서 학급 전체의 피드백 유형과 다음 수업 포인트를 봅니다.
+            <b className="text-brand">3.</b> <b>학급 요약</b> 탭에서 학급 전체의 '다시 볼 곳' 유형과 다음 수업 포인트를 봅니다.
           </li>
           <li>
-            <b className="text-brand">4.</b> 위쪽 <b>학생 화면</b>(또는 <b>나란히 보기</b>)에서 직접 학생이 되어 써 보세요. 제출하면 교사 화면에 내 과정이 리포트로 남습니다.
+            <b className="text-brand">4.</b> 위쪽 <b>학생 화면</b>(또는 <b>나란히 보기</b>)에서 직접 학생이 되어 써 보세요. 제출하면 교사 화면에 내 과정이
+            리포트로 남고, 교사가 보낸 피드백이 학생 화면에 나타납니다.
           </li>
         </ol>
         <div className="mt-5 rounded-xl bg-canvas p-4 text-[13px] leading-relaxed text-ink-2">
           <p className="font-semibold text-ink">체험판의 한계</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             <li>
-              실제 AI를 호출하지 않습니다. 가상 학급의 AI 대화는 <b>미리 작성된 예시</b>이고, 직접 요청한 도움은 <b>규칙 기반 체험용 응답</b>(AI 아님)입니다.
+              실제 AI를 호출하지 않습니다. 가상 학급의 피드백 초안은 <b>미리 작성된 예시</b>이고, 직접 만든 초안·도움은 <b>규칙 기반 체험용 응답</b>(AI
+              아님)입니다.
             </li>
             <li>학생 24명과 기록은 모두 가상입니다. 이 도구는 AI 사용 여부를 판정하지 않습니다.</li>
             <li>데이터는 이 브라우저에만 저장됩니다. 다른 기기·휴대폰으로는 참여할 수 없고, QR은 예시 주소입니다.</li>
@@ -361,7 +367,10 @@ function Shell() {
               key={m.id}
               onClick={() => setMode(m.id)}
               aria-pressed={effective === m.id}
-              className={"flex-1 rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors sm:flex-none " + (effective === m.id ? "bg-white text-ink" : "text-white/80 hover:bg-white/10 hover:text-white")}
+              className={
+                "flex-1 rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors sm:flex-none " +
+                (effective === m.id ? "bg-white text-ink" : "text-white/80 hover:bg-white/10 hover:text-white")
+              }
             >
               <span className="hidden sm:inline">{m.label}</span>
               <span className="sm:hidden">{m.short}</span>
