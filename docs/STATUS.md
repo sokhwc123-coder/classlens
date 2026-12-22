@@ -28,9 +28,13 @@
 | 학생별 재평가(1차 결과 → 생각할 거리/기본/도전 과제, 기준 동일) | ✅ | ✅ 단위·API(학생별 문장, 교사 수정 반영, 늦게 온 학생, 길이 제한)·E2E·단일 HTML 워크스루 | D-18 |
 | 단일 HTML 데모 `standalone/ClassLens-Demo.html` | ✅ | ✅ 자동 점검 21단계, 외부 요청 0 | `standalone/README.md` |
 | **쓰기 발자국(WriteTrail) `/write`**: 단계별 AI 허용 수준·과정 기록/재생·AI 활용 내역 자동·확인할 지점·구술 확인 질문·교사 채점·학급 요약·가상 학급 24명 | ✅ | ✅ 단위·API 29·E2E 4·수동 전 과정 | D-21, `docs/competition/writetrail-explained.md` |
+| WriteTrail 체험판 `standalone/WriteTrail-Demo.html` (Pages `/writetrail/`) | ✅ | ✅ 브라우저 테스트 1(전 과정·새로고침 유지·외부 요청 0)·휴대폰 화면 수동 확인 | D-22, `standalone/README.md` |
 | WriteTrail 실제 Claude 응답 | ✅ | ⚠️ 미검증 | 키·비용 승인 필요. 체험은 규칙 기반 응답(표시됨) |
 
 ## 최근 작업 기록
+- 2026-12-22: 쓰기 발자국 단일 HTML 체험판(D-22). 실제 화면·API 라우트·서비스 코드를 그대로 묶고 저장소만 브라우저용(memRepo)으로. 교사·학생·나란히·프로젝터 화면.
+  - 테스트: 타입 검사 통과, 체험판 브라우저 테스트(가상 학급 → 학생 참여·AI 도움·제출 → 내 리포트·구술 질문 → 새로고침 유지) 통과, 콘솔 오류·외부 요청 0. 데스크톱 1440·휴대폰(iPhone 13) 화면 수동 확인.
+  - Pages 공개 주소 `/writetrail/` 는 푸시 후 Pages 빌드가 끝나야 열린다(이 환경에서는 접속 확인 불가).
 - 2026-12-21 (5차): 출품 중심을 **쓰기 발자국(WriteTrail)** 하나로(D-21). 고1 영어 쓰기 수행평가에서 AI 대필 문제를 '탐지' 대신 '과정 기록과 확인'으로 푼다. 설계 `docs/writetrail/DESIGN.md`, 설명 `docs/competition/writetrail-explained.md`.
   - 테스트: 타입 검사 통과, 단위 220, API 53(WriteTrail 29), E2E 11(WriteTrail 4), Labs 9. 체험자 학생→제출→교사 리포트 수동 점검 오류 없음.
   - 미검증: 실제 AI 응답, 오프라인 재연결, 화면 이탈·붙여넣기 허용 모드 브라우저 동작, 인쇄·QR, 좁은 화면 교사 표.

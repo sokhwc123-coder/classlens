@@ -26,3 +26,30 @@ node standalone/build.mjs     # → standalone/ClassLens-Demo.html
 - 가상 데이터의 전후 변화는 학습 효과가 아니다.
 - 화면 배치는 브라우저 창 폭 기준이라 데스크톱의 휴대폰 틀 안에서는 여백이 조금 넓게 보일 수 있다.
 - 파일 크기 약 2 MB.
+
+---
+
+# 쓰기 발자국(WriteTrail) 체험판 (단일 HTML)
+
+`WriteTrail-Demo.html` 하나로 쓰기 발자국 전체 흐름을 체험한다. 공개 주소: https://sokhwc123-coder.github.io/classlens/writetrail/
+
+## 체험할 수 있는 것
+- 가상 학급(고1 24명, '교장 선생님께 보내는 제안 이메일'): 진행 표, 학생별 과정 재생·단어 수 그래프·AI 활용 내역·확인할 지점·구술 확인 질문·루브릭 채점, 학급 요약
+- 학생 화면(휴대폰 틀) 또는 나란히 보기: 직접 참여 → 동의 → 구상·초안·고쳐쓰기('문제 위치만' 도움)·점검 → 제출 → 교사 화면에 내 리포트
+- 새 쓰기 평가 만들기(예시 3종, 단계별 AI 수준·루브릭 설정)와 프로젝터 화면
+
+## 만드는 방법
+```
+node standalone/write/build.mjs     # → standalone/WriteTrail-Demo.html
+```
+- 실제 화면·**API 라우트 핸들러**·서비스 로직(`src/`)을 수정하지 않고 그대로 묶는다. 바뀌는 것은 저장소뿐이다: `src/lib/write/repo.ts`(Postgres) 대신 `standalone/write/src/memRepo.ts`(같은 함수·규칙, localStorage).
+- `standalone/write/src/server.ts` 가 `fetch("/api/write/...")` 를 실제 라우트 핸들러에 넘긴다. 검증(zod)·권한·코드 가드·지표·확인 지점·요약은 실제 코드다.
+- 학생 화면은 휴대폰 틀 안에 그려지므로 `sm/md/lg` 화면 폭 조건을 컨테이너 폭 조건으로 바꿔 묶는다(빌드 시점, 원본 그대로).
+- 자동 점검: `npm run test:labs` 의 `tests/labs/writetrail-standalone.spec.ts` (가상 학급 → 학생 참여·제출 → 내 리포트·구술 질문 → 새로고침 유지, 외부 요청 0).
+
+## 한계
+- **실제 AI 없음.** 가상 학급의 AI 대화는 미리 작성된 예시(`precomputed`), 직접 요청한 도움은 규칙 기반 체험 응답(`mock`, 화면에 "AI 아님" 표시), 구술 질문은 규칙 기반.
+- 데이터는 이 브라우저에만 저장. 다른 기기로 참여할 수 없고 QR은 예시 주소(`writetrail.example`).
+- 직접 조작하는 학생은 한 명. 관리 키·토큰은 해시하지 않고 이 브라우저에만 둔다(서버가 없으므로). 속도 제한은 메모리 기준.
+- 화면 이탈 감지는 브라우저 창 기준이라, 체험판 안에서 교사·학생 화면을 오가는 것은 이탈로 기록되지 않는다(다른 탭·앱으로 가면 기록된다).
+- 파일 크기 약 2.2 MB.
