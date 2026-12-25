@@ -48,3 +48,7 @@ next-env.d.ts
 /eval/results/*.json
 !/eval/results/.gitkeep
 tsconfig.tsbuildinfo
+
+# 제출용 영상·문서(용량 큼, 저장소 밖에서 보관)
+/submission/
+/.video-out/
