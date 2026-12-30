@@ -211,9 +211,7 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
 
   // ── 마무리
   await seg(); // 12
-  await page.setContent(slide(`<h1>쓰기 발자국</h1>
-<p>쓰는 동안 AI 없이, 과정은 기록으로. 판단과 점수는 교사가.</p>
-<p class="src">체험판 sokhwc123-coder.github.io/classlens/writetrail<br>영상 속 학생과 기록은 모두 가상 데이터입니다.</p>`));
+  await page.setContent(slide(`<h1>쓰기 발자국</h1>`));
   await page.evaluate(overlay);
   mark('outro');
   await wait(DUR[11] * 1000 + 1500);
