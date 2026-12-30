@@ -3,13 +3,13 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 // 사용: (저장소 루트에서) python3 -m http.server 8765 & 띄운 뒤 node scripts/record-writetrail-video.js
-// 구간 길이는 scripts/writetrail-video/durations.json (내레이션 문단별 초). 결과: .video-out/raw3/*.webm, .video-out/marks3.json
+// 구간 길이: scripts/writetrail-video/durations.json (내레이션 문단별 초). 결과: .video-out/raw4/*.webm, .video-out/marks4.json
 const DIR = path.join(__dirname, '..', '.video-out');
 fs.mkdirSync(DIR, { recursive: true });
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'standalone', 'WriteTrail-Demo.html'), 'utf8');
 const fi = HTML.indexOf('@font-face{font-family:"Pretendard Variable"');
 const FONT = HTML.slice(fi, HTML.indexOf('}', fi) + 1);
-const W = 1536, H = 864;
+const W = 1280, H = 720;
 const URL = 'http://localhost:8765/standalone/WriteTrail-Demo.html';
 const marks = []; const caps = [];
 const DUR = JSON.parse(fs.readFileSync(process.env.DUR || path.join(__dirname, 'writetrail-video', 'durations.json'), 'utf8')).durations;
@@ -44,7 +44,7 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
 
 (async () => {
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: path.join(DIR, 'raw3'), size: { width: W, height: H } } });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: path.join(DIR, 'raw4'), size: { width: W, height: H } } });
   await ctx.addInitScript(overlay);
   const page = await ctx.newPage(); t0 = Date.now();
   const cap = async (t) => { caps.push([(Date.now() - t0) / 1000, t]); await page.evaluate(() => window.__pulse && window.__pulse()); };
@@ -58,8 +58,8 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
   const move = async (loc) => {
     await loc.scrollIntoViewIfNeeded();
     const b = await loc.boundingBox();
-    if (b) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 18 });
-    await wait(250);
+    if (b) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 35 });
+    await wait(450);
   };
   const click = async (loc) => { await move(loc); await loc.click(); };
   const scrollTo = async (pane, text) => {
@@ -99,23 +99,25 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
   await click(t.getByText('직접 학생으로 써 보기'));
   const s = page.locator('[data-pane=student]');
   await wait(800);
+  await click(page.getByRole('button', { name: '학생 화면', exact: true }));
+  await wait(700);
   const nick = s.getByLabel(/번호|별명/).first();
   await click(nick);
-  await nick.pressSequentially('하늘', { delay: 120 });
+  await nick.pressSequentially('하늘', { delay: 150 });
   await click(s.getByRole('button', { name: /참여/ }));
   await wait(1500);
   await move(s.getByText('이번 평가는 AI 없이 써요').first());
-  await wait(2500);
+  await wait(1200);
   await click(s.getByRole('button', { name: /시작할게요/ }));
   const ta = () => s.locator('textarea').first();
   await click(ta());
-  await ta().pressSequentially('제안: 매점 대신 조용한 자습실. 이유: 쉬는 시간에 공부할 곳이 없음', { delay: 35 });
+  await ta().pressSequentially('제안: 매점 대신 조용한 자습실. 이유: 쉬는 시간에 공부할 곳이 없음', { delay: 45 });
   await wait(1500);
   await seg(); // 5
   await click(s.getByRole('button', { name: /다음 단계/ }).first());
   await wait(800);
   await click(ta());
-  await ta().pressSequentially('Dear Principal, I want to suggest a quiet study room. Many students has no place to study during break time.', { delay: 28 });
+  await ta().pressSequentially('Dear Principal, I want to suggest a quiet study room. Many students has no place to study during break time.', { delay: 45 });
   await ta().evaluate((el) => {
     const dt = new DataTransfer();
     dt.setData('text/plain', 'Furthermore, establishing a dedicated study space would significantly enhance academic performance.');
@@ -131,13 +133,13 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
   if (await chk.count()) { await move(chk); await wait(1500); }
   await click(ta());
   await page.keyboard.press('End');
-  await ta().pressSequentially(' It will help us. Thank you. Sincerely, Haneul', { delay: 30 });
+  await ta().pressSequentially(' It will help us. Thank you. Sincerely, Haneul', { delay: 45 });
   await wait(1200);
   await click(s.getByRole('button', { name: /다음 단계/ }).first());
   await wait(800);
   const refl = s.getByRole('textbox').last();
   await click(refl);
-  await refl.pressSequentially('맺음말을 내가 덧붙였다.', { delay: 60 });
+  await refl.pressSequentially('맺음말을 내가 덧붙였다.', { delay: 65 });
   await click(s.getByRole('button', { name: /^제출/ }).last());
   await wait(600);
   await click(s.getByRole('dialog').getByRole('button', { name: /제출/ }).last());
@@ -155,9 +157,11 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
   await wait(1500);
   await click(t.getByText('확인 지점이 있는 학생').first());
   await wait(1500);
-  const fast = t.getByRole('button', { name: '16×' });
-  if (await fast.count()) await click(fast);
+  await scrollTo(t, '과정 재생');
+  const one = t.getByRole('button', { name: '1×' });
+  if (await one.count()) await click(one);
   await click(t.getByRole('button', { name: /재생/ }).first());
+  await page.mouse.move(W - 60, H - 60, { steps: 20 });
   await seg(); // 8
   await scrollTo(t, '확인할 지점');
   await wait(9000);
@@ -186,8 +190,11 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
   await mine.getByText('Many students has', { exact: false }).first().waitFor({ timeout: 20000 }).catch(() => console.log('FEEDBACK NOT ARRIVED'));
   await mine.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' })).catch(() => {});
   await seg(); // 10
+  await click(page.getByRole('button', { name: '학생 화면', exact: true }));
   await wait(900);
-  if (await mine.count()) await move(mine);
+  await mine.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' })).catch(() => {});
+  await wait(900);
+  if (await mine.count()) await move(mine.getByText('Many students has').first());
 
   // ── 학급 요약
   mark('summary');
@@ -209,11 +216,11 @@ p{font-size:26px;line-height:1.5;margin:0 0 18px}
 <p class="src">체험판 sokhwc123-coder.github.io/classlens/writetrail<br>영상 속 학생과 기록은 모두 가상 데이터입니다.</p>`));
   await page.evaluate(overlay);
   mark('outro');
-  await wait(DUR[11] * 1000 + 2500);
+  await wait(DUR[11] * 1000 + 1500);
   mark('end');
   const vpath = await page.video().path();
   await ctx.close();
   await browser.close();
-  fs.writeFileSync(path.join(DIR, 'marks3.json'), JSON.stringify({ video: vpath, marks, segs, end: (Date.now() - t0) / 1000 }, null, 1));
+  fs.writeFileSync(path.join(DIR, 'marks4.json'), JSON.stringify({ video: vpath, marks, segs, end: (Date.now() - t0) / 1000 }, null, 1));
   console.log(vpath, marks);
 })().catch((e) => { console.error(e); process.exit(1); });
