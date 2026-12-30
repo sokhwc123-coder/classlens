@@ -8,24 +8,6 @@ export const metadata = {
     "수업 시간 안에 학교 기기로 치르는 영어 쓰기 수행평가. 학생은 AI 없이 쓰고, 쓰고 고친 과정이 기록됩니다. AI는 제출 뒤 교사의 피드백 준비를 돕습니다.",
 };
 
-const PROBLEMS = [
-  {
-    t: "규정은 교사에게 일을 넘겼습니다",
-    d: "수행평가는 수업 시간 안에, 교사 관찰 아래 치러야 합니다. 교사는 과목별 AI 사용 수준을 미리 정하고, 학생은 출처와 사용 과정을 밝혀야 합니다. AI 사용 정황이 있는 결과물은 평가·기록에 반영하지 않습니다.",
-    s: "2025.2학기 수행평가 운영 · 2025.12 수행평가 AI 활용 관리 방안 · 2026 학생부 기재요령",
-  },
-  {
-    t: "탐지기는 우리 학생 글을 오판합니다",
-    d: "AI 탐지기는 비원어민이 쓴 영어 글을 AI가 쓴 것으로 잘못 판정하는 경우가 많습니다. 한 연구에서는 TOEFL 에세이의 61%가 AI 글로 판정되었습니다. 고1 학생의 영어 글이 바로 이런 글입니다.",
-    s: "Liang 외, 2023",
-  },
-  {
-    t: "30명을 동시에 볼 수는 없습니다",
-    d: "교사 10명 중 7명이 'AI 시대에 수행평가는 사실상 불가능하다'고 답했습니다. 학생에게 AI 사용 과정을 손으로 적게 하면 빠지기 쉽고, 맞는지 확인할 방법도 없습니다.",
-    s: "2026.4 언론 보도",
-  },
-];
-
 const STEPS = [
   {
     n: "1",
@@ -69,24 +51,6 @@ const IDEAS = [
   {
     t: "학생을 지키는 기록, 다음 수업으로",
     d: "쓰고 고친 기록은 '내가 썼다'는 근거가 됩니다. 학급에서 많이 나온 문제 유형은 다음 수업의 지도 포인트로 돌려줍니다.",
-  },
-];
-
-const FEASIBILITY = [
-  {
-    t: "기기는 학교 것으로",
-    d: "학생용 스마트기기는 2026년 8월 기준 전국 453만 대가 보급됐고, 일반고는 학생 1명당 약 1대 수준입니다. 다만 지역·학교별 차이가 커서(예: 강원은 고교 중심으로 1만 4천여 대 부족) 컴퓨터실·교대 사용 계획도 함께 안내합니다.",
-    s: "에듀프레스 (2026 국정감사 자료) · 매일일보",
-  },
-  {
-    t: "휴대폰은 원칙적으로 쓰지 않습니다",
-    d: "2026.3.1부터 수업 중 스마트기기 사용이 법으로 제한됩니다(초·중등교육법 제20조의5). 교육 목적은 교사 허용 시 예외지만, 이 도구는 학교 지급 태블릿·노트북·컴퓨터실을 기준으로 설계했습니다.",
-    s: "한국교육신문 · 대한민국 정책브리핑 2025.8",
-  },
-  {
-    t: "35분, 가벼운 화면",
-    d: "50분 수업 중 35분 쓰기를 기준으로 했습니다. 몇 초마다 작은 텍스트만 보내고, 연결이 끊겨도 기기에 남겼다가 다시 보냅니다. 처음 쓰기 전 10분 연습 과제를 권장합니다.",
-    s: "설계 기준 (교실 준비 체크리스트 포함)",
   },
 ];
 
@@ -142,32 +106,6 @@ export default function WriteLanding() {
               </Link>
             </div>
           </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-5 py-12">
-          <h2 className="text-[26px] font-bold tracking-tight sm:text-[32px]">왜 필요한가요</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {PROBLEMS.map((p) => (
-              <li key={p.t} className="flex flex-col border border-line p-5">
-                <p className="text-[18px] leading-snug font-bold">{p.t}</p>
-                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-2">{p.d}</p>
-                <p className="mt-4 text-[12px] text-ink-3">출처: {p.s}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-5 pb-12">
-          <h2 className="text-[26px] font-bold tracking-tight sm:text-[32px]">고1 교실에서 정말 돌아가나요</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {FEASIBILITY.map((p) => (
-              <li key={p.t} className="flex flex-col border border-line p-5">
-                <p className="text-[18px] leading-snug font-bold">{p.t}</p>
-                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-2">{p.d}</p>
-                <p className="mt-4 text-[12px] text-ink-3">출처: {p.s}</p>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section className="border-y border-line bg-canvas">
