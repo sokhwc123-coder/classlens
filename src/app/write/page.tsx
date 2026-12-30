@@ -84,9 +84,9 @@ export default function WriteLanding() {
             <p className="text-[15px] font-semibold text-teal">고1 영어 쓰기 수행평가를 위한 과정 기록 도구</p>
             <h1 className="mt-2 text-[32px] leading-[1.2] font-extrabold tracking-tight sm:text-[46px]">AI를 의심하는 대신, 과정을 보이게</h1>
             <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-ink-2">
-              다 쓴 글만으로는 누가 썼는지 알 수 없고, 탐지기는 우리 학생의 영어 글을 오판합니다. 쓰기 발자국에서 학생은 수업 시간에 학교 기기로{" "}
-              <b className="text-ink">AI 없이 쓰고</b>, <b className="text-ink">어떻게 쓰고 고쳤는지</b>가 기록됩니다. AI는 제출 뒤 선생님 쪽에서 피드백 초안과
-              구술 질문을 준비하는 데만 씁니다. 판단과 채점은 교사가 합니다.
+              다 쓴 글만으로는 누가 썼는지 알 수 없습니다. 쓰기 발자국에서 학생은 수업 시간에 학교 기기로 <b className="text-ink">AI 없이 쓰고</b>,{" "}
+              <b className="text-ink">어떻게 쓰고 고쳤는지</b>가 기록됩니다. AI는 제출 뒤 선생님 쪽에서 피드백 초안과 구술 질문을 준비하는 데만 씁니다. 판단과
+              채점은 교사가 합니다.
             </p>
             <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <Link
